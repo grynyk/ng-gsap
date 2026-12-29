@@ -4,39 +4,12 @@
 [![CI](https://github.com/grynyk/ng-gsap/actions/workflows/ci.yml/badge.svg)](https://github.com/grynyk/ng-gsap/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-7c4dff)](https://github.com/grynyk/ng-gsap/blob/main/LICENSE)
 
-**Signals-first [GSAP](https://gsap.com) for Angular.** No dependency array, no teardown, SSR-safe by
-construction.
+**[GSAP](https://gsap.com) for Angular, driven by signals.** Read a signal in your animation and it
+re-runs when that signal changes. Cleanup and SSR are sorted.
+
+**[Docs and live examples →](https://grynyk.github.io/ng-gsap/)**
 
 *Keywords: Angular GSAP, gsap/angular, ng-gsap, ngx-gsap.*
-
-**[Documentation and live examples →](https://grynyk.github.io/ng-gsap/)**
-
-| ng-gsap | Angular | gsap  |
-| ------- | ------- | ----- |
-| 1.x     | 22+     | 3.12+ |
-
-Angular and `gsap` are both peer dependencies. Bring your own `gsap` install; this package never
-bundles it.
-
-Stable since 1.0.0 and versioned with [SemVer](https://semver.org): no breaking change to a documented
-export lands outside a major release, across every entry point.
-
-## The idea
-
-Wiring an animation library into a component usually means keeping two things in sync by hand: a list
-of everything the animation depends on, and the cleanup for everything it created. `injectGSAP()`
-removes both.
-
-```ts
-injectGSAP(() => {
-  // `open` is read here, so this re-runs whenever it changes
-  gsap.to('.box', { x: this.open() ? 220 : 0 });
-}, { scope: this.container });
-```
-
-The callback runs inside a `gsap.context()` driven by an Angular render effect. You never list what
-the animation depends on: Angular tracks the signals you read, so changing one re-runs the callback.
-The context reverts itself before every re-run and again on destroy, so there is no teardown either.
 
 ## Install
 
@@ -44,7 +17,7 @@ The context reverts itself before every re-run and again on destroy, so there is
 ng add ng-gsap
 ```
 
-The schematic adds `gsap` and wires `provideGsap()` into your application config. Or do it by hand:
+That installs `gsap` and adds `provideGsap()` to your app config. Prefer doing it yourself?
 
 ```bash
 npm install ng-gsap gsap
@@ -52,22 +25,21 @@ npm install ng-gsap gsap
 
 ```ts
 // app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { provideGsap } from 'ng-gsap';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideGsap({
-      plugins: [ScrollTrigger], // only the ones you use; the rest stay tree-shaken out
-      defaults: { ease: 'power2.out', duration: 0.6 },
-      respectReducedMotion: true,
-    }),
-  ],
-};
+providers: [
+  provideGsap({
+    plugins: [ScrollTrigger],
+    defaults: { ease: 'power2.out', duration: 0.6 },
+    respectReducedMotion: true,
+  }),
+];
 ```
 
-## Quick start
+| ng-gsap | Angular | gsap  |
+| ------- | ------- | ----- |
+| 1.1+    | 21+     | 3.12+ |
+| 1.0     | 22+     | 3.12+ |
+
+## Your first animation
 
 ```ts
 import { Component, ElementRef, signal, viewChild } from '@angular/core';
@@ -75,140 +47,161 @@ import { gsap } from 'gsap';
 import { injectGSAP } from 'ng-gsap';
 
 @Component({
-  selector: 'app-box',
+  selector: 'app-cards',
   template: `
-    <div #container><div class="box"></div></div>
-    <button (click)="toggle()">Toggle</button>
+    <button (click)="add()">Add</button>
+    <div #list>
+      @for (card of cards(); track card) {
+        <div class="card">{{ card }}</div>
+      }
+    </div>
   `,
 })
-export class Box {
-  private container = viewChild.required<ElementRef>('container');
-  protected open = signal(false);
+export class Cards {
+  private list = viewChild.required<ElementRef>('list');
+  protected cards = signal(['One', 'Two', 'Three']);
 
   constructor() {
-    injectGSAP(
-      () => {
-        gsap.to('.box', { x: this.open() ? 220 : 0 });
-      },
-      { scope: this.container },
-    );
+    injectGSAP(() => {
+      this.cards(); // read it, and this re-runs when it changes
+      gsap.from('.card', { y: 24, autoAlpha: 0, stagger: 0.05 });
+    }, { scope: this.list });
   }
 
-  protected toggle(): void {
-    this.open.update((v) => !v);
+  protected add(): void {
+    this.cards.update((cards) => [...cards, `Card ${cards.length + 1}`]);
   }
 }
 ```
 
-`scope` confines every selector string inside the callback to that element, so `'.box'` can't reach
-into another component. A `scope` signal that hasn't resolved yet (an optional `viewChild()` inside an
-`@if`) makes the callback wait: it runs as soon as the element exists, rather than running unscoped
-against the whole document.
+When it runs:
+
+- **First render:** once the elements exist.
+- **A signal you read changes:** after Angular updates the DOM. The previous run is reverted first.
+- **Destroy:** everything is reverted.
+- **On the server:** never.
+
+`scope` keeps `'.card'` inside this component. Without it, the selector matches the whole page.
+
+## Replay or toggle?
+
+| You want to | Do this |
+| --- | --- |
+| Replay from the start when data changes | Read the signal inside `injectGSAP` |
+| Move to match a signal, like open and closed | Same, with `revertOnUpdate: false` |
+| React to an event, like a click | Animate from a `contextSafe` handler |
+
+**Match a signal.** Flip `open` halfway through and the panel turns around from where it is:
+
+```ts
+private panel = injectGSAP(() => {
+  gsap.to('.panel', { x: this.open() ? 220 : 0 });
+}, { scope: this.stage, revertOnUpdate: false });
+```
+
+- **Use `to()`.** A `from()` ends wherever the element is right now, which may be halfway.
+- **Give entrances and loops their own `injectGSAP`,** or they start again on every change.
+- **These still start over:** ScrollTrigger, Flip, and anything inside `gsap.matchMedia()`.
+
+**React to an event.** Wrap any handler that makes a tween, so it's cleaned up with the component. Only
+setting a signal? No wrapper needed.
+
+```ts
+protected spin = this.panel.contextSafe((event: MouseEvent) => {
+  gsap.to(event.target, { rotate: '+=180' });
+});
+```
+
+## What gets cleaned up
+
+| Handled for you | Yours to remove |
+| --- | --- |
+| Tweens, timelines, `ScrollTrigger`, `Observer`, `Draggable`, `SplitText` | `gsap.ticker` callbacks, `addEventListener` |
+
+For the right-hand column, return a function. It runs before each re-run and on destroy:
+
+```ts
+injectGSAP(() => {
+  const tick = () => this.draw();
+  gsap.ticker.add(tick);
+  return () => gsap.ticker.remove(tick);
+});
+```
 
 ## API
 
-| Export | What it does |
-| --- | --- |
-| `injectGSAP(callback, { scope, injector })` | The core primitive. Auto-tracked signal dependencies, scoped `gsap.context()`, auto-revert on re-run and destroy, no-ops during SSR. Returns `{ context, contextSafe }`. |
-| `provideGsap({ plugins, defaults, respectReducedMotion })` | App-wide plugin registration, `gsap.defaults()`, and optional reduced-motion handling — once, at bootstrap. |
-| `animationSignals(animation, { killOnDestroy, injector })` | Mirrors a Tween or Timeline's `progress` / `isActive` / `duration` as readonly signals. |
-| `gsapScrub(timeline, { killOnDestroy, injector })` | A `WritableSignal<number>` bound both ways to a timeline's progress — drag a slider to seek, or play the timeline and watch the signal follow. |
+| Export | From | Use it to |
+| --- | --- | --- |
+| `injectGSAP` | `ng-gsap` | Run GSAP code in a component |
+| `provideGsap` | `ng-gsap` | Set up plugins and defaults for the whole app |
+| `animationSignals` | `ng-gsap` | Show a tween's progress in a template |
+| `gsapScrub` | `ng-gsap` | Hook a slider up to a timeline |
+| `injectScrollTrigger` | `ng-gsap/scroll-trigger` | Read scroll position as signals |
+| `provideGsapRouteTransitions` | `ng-gsap/router` | Animate route changes |
+| `provideGsapTesting`, `advanceGsap` | `ng-gsap/testing` | Test animations without waiting |
 
-Four exports here, and four more across three optional entry points: `injectScrollTrigger`
-(`ng-gsap/scroll-trigger`), `provideGsapRouteTransitions` (`ng-gsap/router`), and `provideGsapTesting`
-with `advanceGsap` (`ng-gsap/testing`). There are deliberately no `[gsapTo]`-style directives: they'd
-be a thin wrapper over a one-line `gsap.to()` that you'd fight the moment you wanted a timeline, an
-ease, or a callback. Write GSAP; let this library handle the Angular half.
+Calling one outside an injection context? Pass `{ injector }`.
 
-### Shared options
-
-- `injector` — every `inject*` function and signal helper resolves what it needs from the injection
-  context you call it in. Pass an `Injector` only when calling from outside one.
-- `killOnDestroy` (`animationSignals`, `gsapScrub`) — kill the animation when the injection context is
-  destroyed. On by default; turn it off when you are mirroring an animation whose lifetime belongs to
-  something else.
-
-### Tokens and types
-
-`GSAP_CONFIG` holds the `GsapConfig` given to `provideGsap`, and `GSAP_ROUTE_TRANSITIONS` the
-`GsapRouteTransitionsConfig` given to `provideGsapRouteTransitions`; inject either to read the active
-configuration. Every option and handle type is exported too: `GsapConfig`, `InjectGsapOptions`,
-`GsapHandle`, `GsapScope`, `GsapScopeElement`, `AnimationSignalsOptions`, `AnimationSignals`,
-`GsapScrubOptions`, `ScrollTriggerTarget`, `InjectScrollTriggerOptions`, `ScrollTriggerHandle`,
-`RouteTransitionContext`, `RouteTransition` and `GsapRouteTransitionsConfig`. All of them are covered
-by the SemVer promise above.
-
-### `contextSafe`
-
-The reactive callback already runs inside the context. A handler defined outside it does not, so
-tweens it creates would escape cleanup:
+### `provideGsap`
 
 ```ts
-private anim = injectGSAP(() => { ... }, { scope: this.stage });
-
-// creates a tween → wrap it
-protected spin = this.anim.contextSafe((event: MouseEvent) => {
-  gsap.to(event.target, { rotate: '+=180' });
+provideGsap({
+  plugins: [ScrollTrigger],           // gsap.registerPlugin()
+  defaults: { duration: 0.6 },        // gsap.defaults()
+  config: { nullTargetWarn: false },  // gsap.config()
+  effects: [fadeUp],                  // gsap.registerEffect() for each
+  respectReducedMotion: true,         // off by default
 });
-
-// only writes a signal → no wrapper needed, the callback re-runs and cleans up
-protected toggle(): void {
-  this.open.update((v) => !v);
-}
 ```
 
-Wrapping a plain signal write is a common cargo cult. It does nothing.
+With `respectReducedMotion` on, and the OS asking for less motion:
 
-### Re-runs revert first
+- **Animations** jump to their end state.
+- **Endless loops** (`repeat: -1`) don't play. The element stays how your CSS draws it.
+- **Setting turned off again?** Everything plays normally, loops included.
 
-Each re-run starts from a clean slate rather than layering new tweens over old ones. With
-dependencies tracked automatically, re-runs are frequent enough that accumulating would be a footgun.
-
-## Reduced motion
+### `animationSignals`
 
 ```ts
-provideGsap({ respectReducedMotion: true });
+private timeline = gsap.timeline();
+protected playback = animationSignals(this.timeline);
+// <progress [value]="playback.progress()"></progress>
 ```
 
-While the OS reports `prefers-reduced-motion: reduce`, animation collapses to its end state — elements
-land where they belong instead of being stranded mid-`from()`, callbacks still fire, and ScrollTrigger
-still scrubs. It reacts to the setting changing mid-session and restores normal playback on teardown.
+Gives you `progress()`, `isActive()` and `duration()`.
 
-## `ng-gsap/scroll-trigger`
-
-A separate entry point, so ScrollTrigger's weight and plugin registration stay opt-in.
+### `gsapScrub`
 
 ```ts
-import { injectScrollTrigger } from 'ng-gsap/scroll-trigger';
+private timeline = gsap.timeline({ paused: true });
+protected progress = gsapScrub(this.timeline);
+// <input type="range" min="0" max="1" step="0.001" [(ngModel)]="progress" />
+```
 
-private section = viewChild.required<ElementRef>('section');
+Drag the slider and the timeline seeks. Play the timeline and the slider follows.
 
+Both helpers kill the animation on destroy. Sharing it with something else? Pass
+`{ killOnDestroy: false }`.
+
+### `injectScrollTrigger`
+
+```ts
 protected scroll = injectScrollTrigger({
-  trigger: this.section,
+  trigger: this.section, // element, ElementRef, or a viewChild() signal
   start: 'top center',
   end: 'bottom center',
 });
 // <div [style.opacity]="scroll.progress()">
 ```
 
-`progress`, `isActive` and `direction` are signals; `instance` is the live ScrollTrigger for
-imperative work like `refresh()`. Pass a signal as `trigger` and the trigger waits for the element,
-then re-creates itself whenever it changes. It's killed on destroy. An `animation` you pass in stays
-yours: a re-created or destroyed trigger stops driving it but never kills it, so create it inside
-`injectGSAP` and let the context revert it.
+- **You get:** `progress()`, `isActive()`, `direction()` and `instance()` for calls like `refresh()`.
+- **You can pass:** any ScrollTrigger option, `pin` included. The plugin is registered for you.
+- **Your `animation` stays yours:** it's never killed here, so create it inside `injectGSAP`.
+- **On the server and in jsdom:** it does nothing, and `isSupported` is `false`.
 
-Where ScrollTrigger genuinely can't run — server-side rendering, or jsdom, neither of which has layout
-to measure — the handle stays inert (`isSupported === false`) instead of throwing, so components using
-it are still unit-testable.
-
-## `ng-gsap/router`
-
-Animates routed views in and out app-wide, without touching a single component. `@angular/router` is
-an optional peer dependency.
+### `provideGsapRouteTransitions`
 
 ```ts
-import { provideGsapRouteTransitions } from 'ng-gsap/router';
-
 providers: [
   provideRouter(routes),
   provideGsap(),
@@ -219,62 +212,40 @@ providers: [
 ];
 ```
 
-Angular's router doesn't wait for animations before destroying a view, so rather than blocking
-navigation, `leave` receives a pinned clone of the outgoing element and animates that. The clone keeps
-its classes and inline styles; what it can't carry over is live state — canvas contents, video
-position, uncommitted form input. Use `enter` alone for views where that matters.
+- **You receive:** `{ element, depth, from, to }`. `depth` is `0` for the top-level outlet; `from` and
+  `to` are URLs.
+- **Nested routes:** only the view that changed animates.
+- **Param-only changes:** nothing animates, because Angular reuses the component.
+- **`leave` gets a copy of the old page**, since the router removes the real one straight away. Canvas
+  contents, video position and typed form input aren't copied.
+- **In e2e tests:** that copy is briefly in the DOM, so selectors can match twice.
 
-Nested routes are handled: each navigation animates the view at the outlet depth that actually
-changed, so moving between two children of a section animates the child rather than re-animating the
-whole shell. The transition receives that `depth` (`0` is the top-level outlet), so you can treat a
-shell change differently from a change within a section.
+| Option | Default | Change it to |
+| --- | --- | --- |
+| `skipInitialTransition` | `true` | Animate the first page too (`false`) |
+| `outletSelector` | `'router-outlet'` | Pick one of several sibling outlets |
 
-The transition receives `{ element, depth, from, to }`: the host element (for `leave`, the snapshot),
-the outlet depth, and the URLs being left and entered. Two options tune the behaviour:
-`skipInitialTransition` (default `true`) leaves the first view the app renders alone, and
-`outletSelector` (default `'router-outlet'`) narrows which outlets are walked, which you only need with
-sibling outlets at one level.
-
-A navigation that swaps no view animates nothing — a rejected guard, or a change that only alters
-route params, where Angular reuses the component. One thing to keep in mind: a `leave` snapshot is
-briefly a second copy of the outgoing page in the DOM, which can make end-to-end selectors
-ambiguous.
-
-The snapshot is removed when the leave animation completes, reverse-completes or is killed; an
-animation that is already finished when you return it removes it at once. Callbacks you set on your
-own animation (`onComplete` and friends) keep running, with their params and `callbackScope` intact.
-
-## `ng-gsap/testing`
+### `provideGsapTesting` and `advanceGsap`
 
 ```ts
-import { advanceGsap, provideGsapTesting } from 'ng-gsap/testing';
-
 TestBed.configureTestingModule({ providers: [provideGsapTesting()] });
 
 const tween = gsap.to(box, { x: 100, duration: 1 });
 advanceGsap(500);
-expect(tween.progress()).toBe(0.5); // exactly 0.5, every run
+expect(tween.progress()).toBe(0.5); // exactly, every run
 ```
 
-`provideGsapTesting()` pauses GSAP's global timeline so nothing moves on its own, and restores
-playback when the TestBed environment is torn down. `advanceGsap(ms)` seeks it forward by exactly the
-time you ask for.
+- **Fake timers don't work on GSAP.** It keeps its own reference to the real clock.
+- **`gsap.set()` does nothing here**, because GSAP is paused. Set the style directly.
 
-Because the global timeline is paused, **`gsap.set()` does not apply inside a frozen test** — it is a
-zero-duration tween, and a paused timeline never renders it. Set properties directly, or drive them
-through an animation you advance.
+### Tokens and types
 
-Note that **fake timers cannot drive GSAP**, in this or any wrapper: GSAP captures a direct reference
-to `Date.now` when its module first loads, so it keeps reading real wall-clock time no matter what
-`vi.useFakeTimers()` does to the global `Date`. Seeking sidesteps the clock entirely, which is why
-this is exact rather than approximately right.
+Read the active config with the `GSAP_CONFIG` and `GSAP_ROUTE_TRANSITIONS` tokens. Every option and
+return type is exported.
 
-## Server-side rendering
+## Versioning
 
-`injectGSAP` runs in the `write` phase of Angular's render lifecycle, which never runs on the server.
-No `isPlatformBrowser` checks, no `afterNextRender` wrappers — calling it from a component that gets
-prerendered is safe by construction. `injectScrollTrigger` and `provideGsapRouteTransitions` detect
-the absence of a browser and stay inert.
+[SemVer](https://semver.org). Breaking changes only land in a major release, for every entry point.
 
 ## License
 

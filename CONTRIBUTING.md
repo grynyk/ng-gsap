@@ -46,7 +46,7 @@ PR; CI runs all but the last on every push.
 | `yarn test:browser` | Real layout and `matchMedia` — the only place ScrollTrigger genuinely runs |
 | `yarn verify:ssr` | The app rendered in Node with no DOM |
 | `yarn e2e` | The production build, animations actually moving pixels |
-| `yarn verify:package` | The published tarball, installed by an unrelated app |
+| `yarn verify:package` | The published tarball, installed and run by a fresh app. `yarn verify:package 21` does it on the oldest supported Angular |
 
 Check the **exit code**, not just the summary line. A run can print "74 passed" and still exit
 non-zero — Vitest fails the run on unhandled errors even when every test passed. That is exactly how

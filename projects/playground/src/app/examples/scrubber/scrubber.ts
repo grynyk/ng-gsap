@@ -17,10 +17,10 @@ private anim = injectGSAP(() => {
     .to('.box.c', { scale: 1.6 }, '<');
 }, { scope: this.container });
 
-// drag the slider to seek the timeline; playing the timeline moves the slider back
+// bind it to the slider: works both ways
 protected progress = gsapScrub(this.timeline);
 
-// read-only mirror of the same timeline, for the live readout below
+// for the readout. gsapScrub already kills the timeline, so this one shouldn't
 protected playback = animationSignals(this.timeline, { killOnDestroy: false });`;
 
 @Component({

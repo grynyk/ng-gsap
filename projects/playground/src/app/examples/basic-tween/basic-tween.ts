@@ -6,19 +6,18 @@ import { CodePreview } from '../../shared/code-preview/code-preview';
 import { ExamplePage } from '../../shared/example-page/example-page';
 
 const SNIPPET = `private container = viewChild.required<ElementRef>('container');
-protected open = signal(false);
+protected open = signal(false); // the click flips this
 
-injectGSAP(() => {
-  // \`open\` is read here, so this re-runs whenever it changes
-  gsap.to('.box', {
-    x: this.open() ? 220 : 0,
-    rotate: this.open() ? 90 : 0,
-  });
-}, { scope: this.container });
+constructor() {
+  // reads no signals, so it plays once
+  injectGSAP(() => {
+    gsap.from('.box', { scale: 0, ease: 'back.out(2)' });
+  }, { scope: this.container });
 
-// a plain signal write — no contextSafe needed, the callback re-runs itself
-protected toggle(): void {
-  this.open.update((v) => !v);
+  // follows \`open\`, starting from wherever the box is right now
+  injectGSAP(() => {
+    gsap.to('.box', { x: this.open() ? 220 : 0, rotate: this.open() ? 90 : 0 });
+  }, { scope: this.container, revertOnUpdate: false });
 }`;
 
 @Component({
@@ -35,16 +34,20 @@ export class BasicTween {
   constructor() {
     injectGSAP(
       () => {
-        gsap.to('.box', {
-          x: this.open() ? 220 : 0,
-          rotate: this.open() ? 90 : 0,
-        });
+        gsap.from('.box', { scale: 0, ease: 'back.out(2)' });
       },
       { scope: this.container },
+    );
+
+    injectGSAP(
+      () => {
+        gsap.to('.box', { x: this.open() ? 220 : 0, rotate: this.open() ? 90 : 0 });
+      },
+      { scope: this.container, revertOnUpdate: false },
     );
   }
 
   protected toggle(): void {
-    this.open.update((v) => !v);
+    this.open.update((open) => !open);
   }
 }

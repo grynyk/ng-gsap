@@ -11,9 +11,8 @@ gsap.registerPlugin(DrawSVGPlugin);
 const SNIPPET = `private path = viewChild.required<ElementRef<SVGPathElement>>('path');
 protected replayCount = signal(0);
 
-// DrawSVGPlugin ships free in gsap core now — no dasharray arithmetic needed
 injectGSAP(() => {
-  this.replayCount(); // read so the effect re-runs on replay()
+  this.replayCount(); // read it, so replay() re-runs this
   gsap.from(this.path().nativeElement, {
     drawSVG: '0%',
     duration: 1.5,

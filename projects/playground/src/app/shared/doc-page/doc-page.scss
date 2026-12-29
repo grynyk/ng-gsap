@@ -29,7 +29,25 @@
   margin: 1.25rem 0 1.75rem;
 }
 
+::ng-deep .prose li {
+  margin: 0.4rem 0;
+  color: var(--text-dim);
+  line-height: 1.6;
+
+  strong {
+    color: var(--text);
+  }
+
+  // Long paths wrap on narrow screens instead of widening the page.
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
 ::ng-deep .prose table {
+  // Scrolls inside itself on narrow screens instead of widening the page.
+  display: block;
+  overflow-x: auto;
   width: 100%;
   border-collapse: collapse;
   margin: 1.25rem 0 1.75rem;

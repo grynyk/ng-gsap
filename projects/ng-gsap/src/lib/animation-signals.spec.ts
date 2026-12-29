@@ -77,4 +77,43 @@ describe('animationSignals', () => {
     expect(playback.progress()).toBeCloseTo(0.25);
     tween.kill();
   });
+
+  describe('isActive', () => {
+    /** Lets gsap's real ticker run a few frames. */
+    const frames = () => new Promise((resolve) => setTimeout(resolve, 100));
+    const listenerCount = () =>
+      (gsap.ticker as unknown as { _listeners: unknown[] })._listeners.length;
+
+    it('turns false when a playing animation is paused', async () => {
+      const tween = gsap.to({}, { duration: 10 });
+      const playback = TestBed.runInInjectionContext(() => animationSignals(tween));
+      await frames();
+      expect(playback.isActive()).toBe(true);
+
+      // gsap has no onPause event, so nothing announces this.
+      tween.pause();
+      await frames();
+      expect(playback.isActive()).toBe(false);
+
+      tween.play();
+      await frames();
+      expect(playback.isActive()).toBe(true);
+    });
+
+    it('leaves no ticker listener behind once paused, or once destroyed mid-play', async () => {
+      const before = listenerCount();
+      const tween = gsap.to({}, { duration: 10 });
+      TestBed.runInInjectionContext(() => animationSignals(tween));
+
+      await frames();
+      tween.pause();
+      await frames();
+      expect(listenerCount()).toBe(before);
+
+      tween.play();
+      await frames();
+      TestBed.resetTestingModule();
+      expect(listenerCount()).toBe(before);
+    });
+  });
 });

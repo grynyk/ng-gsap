@@ -1,10 +1,10 @@
 <app-example-page title="Smooth scrolling" source="smooth-scroll" entryPoint="ng-gsap">
+  <p>Turn it off and scroll again to feel the difference.</p>
   <p>
-    <a href="https://github.com/darkroomengineering/lenis" target="_blank" rel="noopener">Lenis</a>
-    is a separate smooth-scroll library, not part of GSAP. It keeps the page's native scroll, so
-    ScrollTrigger works with it unchanged once two things are wired up: Lenis runs on GSAP's ticker,
-    and every Lenis scroll event calls <code>ScrollTrigger.update</code>. It is running on this page
-    only, for as long as the page is open. Turn it off and scroll again to feel the difference.
+    This is
+    <a href="https://github.com/darkroomengineering/lenis" target="_blank" rel="noopener">Lenis</a>,
+    a separate library. It runs on GSAP's ticker and tells ScrollTrigger about every scroll. The
+    toggle is a signal, so switching it off tears Lenis down.
   </p>
 
   <div class="controls">

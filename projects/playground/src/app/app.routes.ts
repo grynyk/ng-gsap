@@ -64,6 +64,24 @@ export const routes: Routes = [
     path: 'svg-draw',
     loadComponent: () => import('./examples/svg-draw/svg-draw').then((m) => m.SvgDraw),
   },
+  {
+    path: 'pointer-follow',
+    loadComponent: () =>
+      import('./examples/pointer-follow/pointer-follow').then((m) => m.PointerFollow),
+  },
+  {
+    path: 'draggable',
+    loadComponent: () => import('./examples/draggable/draggable').then((m) => m.DraggableExample),
+  },
+  {
+    path: 'observer-sections',
+    loadComponent: () =>
+      import('./examples/observer-sections/observer-sections').then((m) => m.ObserverSections),
+  },
+  {
+    path: 'svg-morph',
+    loadComponent: () => import('./examples/svg-morph/svg-morph').then((m) => m.SvgMorph),
+  },
 
   { path: '**', redirectTo: '' },
 ];

@@ -66,6 +66,9 @@ jobs:
       - name: Verify the package from outside
         run: yarn verify:package
 
+      - name: Verify the package on the oldest supported Angular
+        run: yarn verify:package 21
+
       # `npm stage` (used below for the very first version) needs npm 11.15+;
       # Node 24 ships 11.6.
       - name: Update npm

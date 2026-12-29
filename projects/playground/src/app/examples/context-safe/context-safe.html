@@ -1,13 +1,8 @@
 <app-example-page title="Event handlers" source="context-safe" entryPoint="ng-gsap">
+  <p>Click a chip to spin it.</p>
   <p>
-    <code>contextSafe</code> is the other half of the API. The reactive callback is already inside a
-    <code>gsap.context()</code>, but a click handler isn't — so tweens it creates would escape
-    cleanup. Wrapping the handler puts them back under the same context.
-  </p>
-  <p>
-    The distinction that matters: wrap handlers that <strong>create animations</strong>. A handler
-    that only writes a signal needs nothing — the callback re-runs and reverts the previous run for
-    you.
+    That handler makes a tween, so it needs <code>contextSafe</code> to be cleaned up with the
+    component. The replay button only sets a signal, so it doesn't.
   </p>
 
   <div class="example-stage" #stage>

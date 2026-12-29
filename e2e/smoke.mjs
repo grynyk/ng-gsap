@@ -97,6 +97,10 @@ try {
     ['/text-reveal', 'Text reveal'],
     ['/flip-grid', 'Flip grid'],
     ['/svg-draw', 'SVG draw-in'],
+    ['/pointer-follow', 'Pointer follower'],
+    ['/svg-morph', 'Morph along a path'],
+    ['/draggable', 'Drag and throw'],
+    ['/observer-sections', 'Swipe sections'],
   ];
 
   for (const [route, heading] of routes) {
@@ -105,14 +109,62 @@ try {
     check(`deep link ${route}`, h1 === heading, `h1="${h1}"`);
   }
 
-  // injectGSAP re-runs when the signal it reads changes.
+  // The box slides out, and slides back rather than snapping back.
   await page.goto(`${BASE}/basic-tween`, { waitUntil: 'networkidle' });
-  await settle(300);
+  await settle(900); // let the entrance finish
   const beforeX = (await box('.box')).x;
   await page.locator('.box').click();
   await settle(1200);
   const movedBy = Math.round((await box('.box')).x - beforeX);
-  check('basic tween re-runs on signal change', movedBy > 150, `moved ${movedBy}px`);
+  check('basic tween opens', movedBy > 150, `moved ${movedBy}px`);
+  await page.locator('.box').click();
+  await page.waitForTimeout(120);
+  const midway = Math.round((await box('.box')).x - beforeX);
+  await settle(1200);
+  const closedAt = Math.round((await box('.box')).x - beforeX);
+  check(
+    'basic tween animates back instead of snapping',
+    midway > 20 && Math.abs(closedAt) <= 1,
+    `${midway}px mid-way, ${closedAt}px at rest`,
+  );
+
+  // Clicked again mid-slide, it turns around from where it is.
+  await page.locator('.box').click();
+  await page.waitForTimeout(120);
+  const [turnedAt, afterTurn] = await page.evaluate(async () => {
+    const el = document.querySelector('.box');
+    // The middle, because the box also rotates and that changes its outline.
+    const x = () => {
+      const { left, width } = el.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const frame = () => new Promise((resolve) => window.requestAnimationFrame(resolve));
+    const home = el.offsetLeft + el.offsetWidth / 2 + el.offsetParent.getBoundingClientRect().left;
+    const before = x() - home;
+    el.click();
+    await frame();
+    await frame();
+    return [Math.round(before), Math.round(x() - home)];
+  });
+  check(
+    'basic tween turns around mid-slide without a jump',
+    turnedAt > 20 && turnedAt < 200 && Math.abs(afterTurn - turnedAt) < 40,
+    `${turnedAt}px, then ${afterTurn}px`,
+  );
+
+  // injectGSAP re-runs when a signal it reads changes: a new stagger rebuilds the timeline.
+  await page.goto(`${BASE}/timeline`, { waitUntil: 'networkidle' });
+  await settle(2500);
+  const filled = async () => Number(await page.locator('.progress').getAttribute('aria-valuenow'));
+  const finished = await filled();
+  await page.locator('input[type=range]').fill('0.3');
+  await page.waitForTimeout(250);
+  const rebuilt = await filled();
+  check(
+    'injectGSAP re-runs when a signal it reads changes',
+    finished === 1 && rebuilt < 0.9,
+    `progress ${finished} → ${rebuilt.toFixed(2)}`,
+  );
 
   // contextSafe handlers really do create tweens.
   await page.goto(`${BASE}/context-safe`, { waitUntil: 'networkidle' });
@@ -197,6 +249,69 @@ try {
     dashMid !== dashEnd && dashMid !== 'none',
     `${dashMid} → ${dashEnd}`,
   );
+
+  // MorphSVG rewrites the outline while MotionPath moves it along the curve.
+  await page.goto(`${BASE}/svg-morph`, { waitUntil: 'networkidle' });
+  await settle(400);
+  const outline = () => page.locator('.shape').getAttribute('d');
+  const [outlineBefore, shapeBefore] = [await outline(), await box('.shape')];
+  await page.getByRole('button', { name: 'Star' }).click();
+  await settle(1500);
+  const travelled = Math.round((await box('.shape')).x - shapeBefore.x);
+  check(
+    'MorphSVG and MotionPath follow the signal',
+    (await outline()) !== outlineBefore && travelled > 150,
+    `moved ${travelled}px`,
+  );
+
+  // A thrown puck lands on the 48px grid, and its position reaches the signal.
+  await page.goto(`${BASE}/draggable`, { waitUntil: 'networkidle' });
+  await settle(400);
+  const puck = await box('.puck');
+  await page.mouse.move(puck.x + 24, puck.y + 24);
+  await page.mouse.down();
+  await page.mouse.move(puck.x + 190, puck.y + 110, { steps: 8 });
+  await page.mouse.up();
+  await settle(3500);
+  const landed = (await page.locator('.readout').innerText()).match(/\d+/g).map(Number);
+  check(
+    'Draggable snaps to the grid and reports through a signal',
+    landed.every((value) => value > 0 && value % 48 === 0),
+    landed.join(', '),
+  );
+
+  // A drag and a button drive the same signal; one swipe moves one section.
+  await page.goto(`${BASE}/observer-sections`, { waitUntil: 'networkidle' });
+  await settle(400);
+  const stage = await box('.stage');
+  await page.mouse.move(stage.x + 400, stage.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + 150, stage.y + 100, { steps: 10 });
+  await page.mouse.up();
+  await settle(900);
+  const afterSwipe = await page.locator('.readout').innerText();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await settle(900);
+  const afterButton = await page.locator('.readout').innerText();
+  const lastPanel = Math.round((await page.locator('.panel').nth(2).boundingBox()).x - stage.x);
+  check(
+    'Observer swipes and buttons drive the sections',
+    afterSwipe === '2 / 4' && afterButton === '3 / 4' && Math.abs(lastPanel) <= 1,
+    `${afterSwipe} → ${afterButton}, panel offset ${lastPanel}px`,
+  );
+
+  // quickTo carries the lead dot to the pointer.
+  await page.goto(`${BASE}/pointer-follow`, { waitUntil: 'networkidle' });
+  await settle(400);
+  const followStage = await box('.example-stage');
+  const pointer = { x: followStage.x + 80, y: followStage.y + 60 };
+  await page.mouse.move(pointer.x, pointer.y, { steps: 4 });
+  await settle(700);
+  const dot = await box('.dot');
+  const miss = Math.round(
+    Math.hypot(dot.x + dot.width / 2 - pointer.x, dot.y + dot.height / 2 - pointer.y),
+  );
+  check('quickTo follows the pointer', miss <= 2, `${miss}px away`);
 
   // Flip reorders the grid. Compare the whole order, not just the first tile —
   // a random shuffle can legitimately leave any single position unchanged.

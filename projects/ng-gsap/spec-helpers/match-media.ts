@@ -48,3 +48,36 @@ export function replaceMatchMedia(value: typeof window.matchMedia | undefined): 
 export function stubMatchMedia(matches: boolean): () => void {
   return replaceMatchMedia(createMatchMediaStub(matches));
 }
+
+/**
+ * Installs a stub whose answer can be flipped mid-test, the way a user changing
+ * their OS setting would. `set()` notifies listeners just as the browser does.
+ */
+export function stubLiveMatchMedia(initial: boolean): {
+  set(matches: boolean): void;
+  restore(): void;
+} {
+  const listeners = new Set<() => void>();
+  let matches = initial;
+
+  const restore = replaceMatchMedia(((media: string) => ({
+    media,
+    get matches() {
+      return matches;
+    },
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    dispatchEvent: () => false,
+    onchange: null,
+    addListener: noop,
+    removeListener: noop,
+  })) as unknown as typeof window.matchMedia);
+
+  return {
+    set(value) {
+      matches = value;
+      listeners.forEach((listener) => listener());
+    },
+    restore,
+  };
+}

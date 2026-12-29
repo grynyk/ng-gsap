@@ -15,8 +15,7 @@ let nextId = 4;
 const SNIPPET = `private list = viewChild.required<ElementRef>('list');
 private entered = new Set<number>();
 
-// enter: reading items() re-runs this on every add, and only rows we haven't
-// animated before get a tween
+// enter: runs on every change, animates only rows it hasn't seen
 private anim = injectGSAP(() => {
   this.items();
   const fresh = Array.from(this.list().nativeElement.querySelectorAll('.item'))
@@ -28,7 +27,7 @@ private anim = injectGSAP(() => {
   }
 }, { scope: this.list });
 
-// leave: this handler CREATES a tween, so it goes through contextSafe
+// leave: animate first, then remove
 protected remove = this.anim.contextSafe((id: number, el: HTMLElement) => {
   gsap.to(el, {
     opacity: 0,

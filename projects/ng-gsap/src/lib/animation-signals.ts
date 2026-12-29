@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import { DestroyRef, Injector, assertInInjectionContext, inject, signal } from '@angular/core';
-import type { gsap } from 'gsap';
+import { gsap } from 'gsap';
 import { chainEventCallback } from './internal/chain-event-callback';
 
 export interface AnimationSignalsOptions {
@@ -49,8 +49,31 @@ export function animationSignals(
     duration.set(animation.duration());
   };
 
+  // gsap announces updates and completion but not `pause()`, which would leave
+  // `isActive` stuck on `true`. So while the animation is moving, a ticker
+  // listener watches for it to stop, then removes itself: idle costs nothing.
+  let watching = false;
+  const watch = () => {
+    sync();
+    if (!animation.isActive()) {
+      unwatch();
+    }
+  };
+  const unwatch = () => {
+    watching = false;
+    gsap.ticker.remove(watch);
+  };
+  const onUpdate = () => {
+    sync();
+    if (!watching && animation.isActive()) {
+      watching = true;
+      gsap.ticker.add(watch);
+    }
+  };
+
   const teardowns = [
-    chainEventCallback(animation, 'onUpdate', sync),
+    unwatch,
+    chainEventCallback(animation, 'onUpdate', onUpdate),
     chainEventCallback(animation, 'onComplete', sync),
     chainEventCallback(animation, 'onReverseComplete', sync),
   ];

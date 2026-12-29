@@ -1,10 +1,8 @@
 <app-example-page title="Flip grid" source="flip-grid" entryPoint="ng-gsap + gsap/Flip">
+  <p>Shuffle, sort or resize the grid.</p>
   <p>
-    <code>Flip</code> (also free in core now) captures a layout's "before" state, lets Angular's
-    <code>&#64;for</code> reorder or resize the DOM however it wants, then animates every tile from
-    where it was to where it landed — no manual position math. <code>injectGSAP</code> just needs to
-    read the same signals the grid renders from, so it re-runs right after the DOM settles into its
-    new shape.
+    Save the layout with <code>Flip.getState()</code>, change the signal, and let Angular move the
+    tiles. <code>injectGSAP</code> then runs <code>Flip.from()</code> to animate the difference.
   </p>
 
   <div class="toolbar">

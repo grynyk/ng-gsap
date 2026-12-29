@@ -1,126 +1,200 @@
-<app-doc-page
-  title="API reference"
-  lede="Four exports in the main entry point, and four more across the three optional ones."
->
+<app-doc-page title="API reference" lede="Eight functions. You'll mostly use the first one.">
   <table>
     <thead>
       <tr>
         <th>Export</th>
-        <th>Entry point</th>
-        <th>What it does</th>
+        <th>From</th>
+        <th>Use it to</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td><code>injectGSAP</code></td>
         <td><code>ng-gsap</code></td>
-        <td>The core primitive: auto-tracked dependencies, scoped context, automatic revert.</td>
+        <td>Run GSAP code in a component</td>
       </tr>
       <tr>
         <td><code>provideGsap</code></td>
         <td><code>ng-gsap</code></td>
-        <td>Plugins, defaults and reduced-motion handling, once at bootstrap.</td>
+        <td>Set up plugins and defaults for the whole app</td>
       </tr>
       <tr>
         <td><code>animationSignals</code></td>
         <td><code>ng-gsap</code></td>
-        <td>Mirrors playback state of a tween or timeline as readonly signals.</td>
+        <td>Show a tween's progress in a template</td>
       </tr>
       <tr>
         <td><code>gsapScrub</code></td>
         <td><code>ng-gsap</code></td>
-        <td>A writable signal bound both ways to a timeline's progress.</td>
+        <td>Hook a slider up to a timeline</td>
       </tr>
       <tr>
         <td><code>injectScrollTrigger</code></td>
         <td><code>ng-gsap/scroll-trigger</code></td>
-        <td>Scroll position as signals, with the plugin registered for you.</td>
+        <td>Read scroll position as signals</td>
       </tr>
       <tr>
         <td><code>provideGsapRouteTransitions</code></td>
         <td><code>ng-gsap/router</code></td>
-        <td>Enter and leave animations for routed views, app-wide.</td>
+        <td>Animate route changes</td>
       </tr>
       <tr>
-        <td><code>provideGsapTesting</code> / <code>advanceGsap</code></td>
+        <td><code>provideGsapTesting</code>, <code>advanceGsap</code></td>
         <td><code>ng-gsap/testing</code></td>
-        <td>Freeze GSAP and advance it by exact amounts in tests.</td>
+        <td>Test animations without waiting</td>
       </tr>
     </tbody>
   </table>
-
   <p>
-    Every <code>inject*</code> function and signal helper takes an optional <code>injector</code>,
-    needed only when you call it outside an injection context. <code>animationSignals</code> and
-    <code>gsapScrub</code> also take <code>killOnDestroy</code> (default <code>true</code>).
+    Calling one outside an injection context? Pass <code>{{ '{' }} injector {{ '}' }}</code
+    >.
   </p>
 
   <h2>injectGSAP</h2>
   <app-code-preview [code]="injectGsap" />
-  <p>
-    Returns <code>context</code> (a signal of the live <code>gsap.Context</code>, for imperative
-    escape hatches) and <code>contextSafe</code>. A <code>scope</code> signal that has not resolved
-    yet makes the callback wait, so a selector never escapes to the whole document; it runs as soon
-    as the element exists.
-  </p>
+  <ul>
+    <li>
+      <strong>Runs</strong> after the first render, then again when a signal you read changes.
+    </li>
+    <li>
+      <strong>Reverts</strong> the previous run before each re-run, and everything on destroy.
+    </li>
+    <li>
+      <strong><code>revertOnUpdate: false</code></strong> stops the previous run where it is
+      instead, so <code>gsap.to()</code> carries on from there.
+      <a routerLink="/docs/getting-started">When to use it</a>.
+    </li>
+    <li><strong>Skips</strong> the server.</li>
+    <li>
+      <strong><code>scope</code></strong> limits selectors to one element. A
+      <code>viewChild()</code> that isn't there yet? It waits.
+    </li>
+    <li><strong>Returning a function</strong> adds your own cleanup. It runs with the revert.</li>
+    <li>
+      <strong>Throwing</strong> reverts what was already created and sends the error to
+      <code>ErrorHandler</code>.
+    </li>
+    <li>
+      <strong>You get back</strong> <code>contextSafe</code> and <code>context()</code>, the live
+      <code>gsap.Context</code>.
+    </li>
+  </ul>
 
   <h3>contextSafe</h3>
   <p>
-    The reactive callback already runs inside the context. A handler defined outside it does not, so
-    the tweens it creates would escape cleanup. Wrap handlers that
-    <strong>create animations</strong>
-    — and only those.
+    Use it for handlers that create tweens. It cleans them up with the component and applies your
+    <code>scope</code>.
   </p>
   <app-code-preview [code]="contextSafe" />
-  <div class="note">
-    <p>Wrapping a plain signal write is a common cargo cult. It does nothing.</p>
-  </div>
 
   <h2>provideGsap</h2>
   <app-code-preview [code]="provideGsap" />
   <p>
-    The configuration is also available as the <code>GSAP_CONFIG</code> injection token, and the
-    router one as <code>GSAP_ROUTE_TRANSITIONS</code>. Every option and handle type is exported
-    (<code>GsapConfig</code>, <code>InjectGsapOptions</code>, <code>GsapHandle</code>,
-    <code>GsapScope</code>, <code>AnimationSignals</code>, <code>ScrollTriggerHandle</code>,
-    <code>RouteTransitionContext</code>, <code>GsapRouteTransitionsConfig</code> and the rest) and
-    covered by the same SemVer promise as the functions.
+    Every option is optional. Need the config later? Inject <code>GSAP_CONFIG</code>. Curious what
+    reduced motion does? <a routerLink="/docs/guides">It's in the guides</a>.
   </p>
 
   <h2>animationSignals</h2>
   <app-code-preview [code]="animationSignals" />
-  <p>
-    Kills the animation on destroy by default. Pass
-    <code>{{ '{' }} killOnDestroy: false {{ '}' }}</code>
-    when you are mirroring an animation whose lifetime belongs to something else.
-  </p>
+  <ul>
+    <li>
+      <strong>You get</strong> <code>progress()</code>, <code>isActive()</code> and
+      <code>duration()</code>.
+    </li>
+    <li>
+      <strong>On destroy</strong> it kills the animation. Sharing it? Pass
+      <code>{{ '{' }} killOnDestroy: false {{ '}' }}</code
+      >.
+    </li>
+  </ul>
 
   <h2>gsapScrub</h2>
   <app-code-preview [code]="gsapScrub" />
+  <ul>
+    <li>
+      <strong>Drag the slider</strong> and the timeline seeks.
+      <strong>Play the timeline</strong> and the slider follows.
+    </li>
+    <li>
+      <strong>On destroy</strong> it kills the timeline. <code>killOnDestroy</code> works here too.
+    </li>
+  </ul>
 
-  <h2>ng-gsap/scroll-trigger</h2>
+  <h2>injectScrollTrigger</h2>
   <app-code-preview [code]="scrollTrigger" />
-  <p>
-    A <code>trigger</code> signal is waited for, then the trigger re-creates itself whenever the
-    element changes. An <code>animation</code> you pass in stays yours: a re-created or destroyed
-    trigger stops driving it but never kills it, so create it inside <code>injectGSAP</code> and let
-    the context revert it.
-  </p>
-  <p>
-    Where ScrollTrigger cannot run — during SSR, or under jsdom, neither of which has layout to
-    measure — the handle stays inert and <code>isSupported</code> is <code>false</code>, rather than
-    throwing. Components that use it stay unit-testable.
-  </p>
+  <ul>
+    <li>
+      <strong>You get</strong> <code>progress()</code>, <code>isActive()</code>,
+      <code>direction()</code> and <code>instance()</code>, for calls like <code>refresh()</code>.
+    </li>
+    <li>
+      <strong>You can pass</strong> any ScrollTrigger option, <code>pin</code> included. The plugin
+      is registered for you.
+    </li>
+    <li>
+      <strong>Your <code>animation</code> stays yours.</strong> It's never killed here, so create it
+      inside <code>injectGSAP</code>.
+    </li>
+    <li>
+      <strong>On the server and in jsdom</strong> it does nothing, and <code>isSupported</code> is
+      <code>false</code>.
+    </li>
+  </ul>
 
-  <h2>ng-gsap/router</h2>
+  <h2>provideGsapRouteTransitions</h2>
   <app-code-preview [code]="router" />
+  <table>
+    <thead>
+      <tr>
+        <th>You receive</th>
+        <th>What it is</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>element</code></td>
+        <td>The page. In <code>leave</code>, a copy of the old one</td>
+      </tr>
+      <tr>
+        <td><code>depth</code></td>
+        <td><code>0</code> for the top-level outlet, <code>1</code> for one inside it</td>
+      </tr>
+      <tr>
+        <td><code>from</code>, <code>to</code></td>
+        <td>URLs</td>
+      </tr>
+    </tbody>
+  </table>
+  <table>
+    <thead>
+      <tr>
+        <th>Option</th>
+        <th>Default</th>
+        <th>Change it to</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>skipInitialTransition</code></td>
+        <td><code>true</code></td>
+        <td>Animate the first page too (<code>false</code>)</td>
+      </tr>
+      <tr>
+        <td><code>outletSelector</code></td>
+        <td><code>'router-outlet'</code></td>
+        <td>Pick one of several sibling outlets</td>
+      </tr>
+    </tbody>
+  </table>
   <p>
-    The <code>leave</code> snapshot is removed when its animation completes, reverse-completes or is
-    killed; an animation that is already finished when you return it removes it at once. Callbacks
-    you set on your own animation (<code>onComplete</code> and friends) keep running, with their
-    params and <code>callbackScope</code> intact.
+    The copy is removed when your <code>leave</code> animation completes, reverses back to the
+    start, or is killed. Need the config later? Inject <code>GSAP_ROUTE_TRANSITIONS</code>.
   </p>
 
-  <h2>ng-gsap/testing</h2>
+  <h2>provideGsapTesting and advanceGsap</h2>
   <app-code-preview [code]="testing" />
+  <p>
+    <code>provideGsapTesting</code> pauses GSAP until the test ends. <code>advanceGsap(ms)</code>
+    moves it forward by exactly that much.
+  </p>
 </app-doc-page>

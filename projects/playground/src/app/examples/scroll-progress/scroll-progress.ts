@@ -12,7 +12,7 @@ protected scrollTrigger = injectScrollTrigger({
   end: 'bottom bottom',
   scrub: true,
 });
-// scrollTrigger.progress() / .isActive() are plain signals — no subscription to tear down`;
+// <div [style.width.%]="scrollTrigger.progress() * 100"></div>`;
 
 @Component({
   selector: 'app-scroll-progress',

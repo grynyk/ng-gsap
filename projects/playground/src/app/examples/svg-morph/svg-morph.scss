@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+.example-stage {
+  padding: 1rem;
+}
+
+svg {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  overflow: visible;
+}
+
+.track {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-dasharray: 5 7;
+}
+
+.shape {
+  fill: var(--angular-magenta);
+}
+
+.btn[aria-pressed='true'] {
+  border-color: var(--angular-magenta);
+  color: var(--accent);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}

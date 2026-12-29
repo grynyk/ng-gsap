@@ -1,53 +1,86 @@
-<app-doc-page
-  title="Getting started"
-  lede="Install, provide once, then write GSAP. The Angular half is handled for you."
->
+<app-doc-page title="Getting started" lede="Install it, then animate something. Two minutes, tops.">
   <h2>Install</h2>
-  <p>
-    The schematic adds <code>gsap</code> as a dependency and wires <code>provideGsap()</code> into
-    your application config for you.
-  </p>
   <app-code-preview [code]="install" title="terminal" />
-
-  <p>Or do it by hand — <code>gsap</code> is a peer dependency and is never bundled:</p>
+  <p>
+    That installs <code>gsap</code> and adds <code>provideGsap()</code> to your app config. Prefer
+    doing it yourself?
+  </p>
   <app-code-preview [code]="installManual" title="terminal" />
   <app-code-preview [code]="provide" title="app.config.ts" />
 
   <h2>Your first animation</h2>
+  <app-code-preview [code]="first" title="cards.ts" />
+  <p>When it runs:</p>
+  <ul>
+    <li><strong>First render:</strong> once the elements exist.</li>
+    <li>
+      <strong>A signal you read changes:</strong> after Angular updates the DOM. The previous run is
+      reverted first.
+    </li>
+    <li><strong>Destroy:</strong> everything is reverted.</li>
+    <li><strong>On the server:</strong> never.</li>
+  </ul>
   <p>
-    <code>injectGSAP</code> runs its callback inside a <code>gsap.context()</code> wired to
-    Angular's reactivity. You never list what the animation depends on — Angular tracks the signals
-    you read, so changing one re-runs the callback with the previous run already reverted.
-  </p>
-  <app-code-preview [code]="first" title="box.ts" />
-
-  <div class="note">
-    <p>
-      Nothing to declare, nothing to clean up. That is the entire idea — everything else in this
-      library follows from it.
-    </p>
-  </div>
-
-  <h2>What <code>scope</code> does</h2>
-  <p>
-    <code>scope</code> confines every selector string used inside the callback to that element, so
-    <code>'.box'</code> can never reach into another component. Pass a
-    <code>viewChild()</code> signal and the callback waits until it resolves, then runs; an optional
-    view child that is not on screen yet never lets a selector escape to the whole page. You can
-    skip <code>scope</code>
-    entirely if you pass real elements to GSAP instead of selector strings.
+    <code>scope</code> keeps <code>'.card'</code> inside this component. Without it, the selector
+    matches the whole page.
   </p>
 
-  <h2>Where to go next</h2>
+  <h2>Replay or toggle?</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>You want to</th>
+        <th>Do this</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Replay from the start when data changes</td>
+        <td>Read the signal inside <code>injectGSAP</code></td>
+      </tr>
+      <tr>
+        <td>Move to match a signal, like open and closed</td>
+        <td>Same, with <code>revertOnUpdate: false</code></td>
+      </tr>
+      <tr>
+        <td>React to an event, like a click</td>
+        <td>Animate from a <code>contextSafe</code> handler</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Match a signal.</strong> Flip <code>open</code> halfway through and the panel turns
+    around from where it is:
+  </p>
+  <app-code-preview [code]="follow" />
   <ul>
     <li>
-      <a routerLink="/docs/api">API reference</a> — every export, across the main and the three
-      optional entry points.
+      <strong>Use <code>to()</code>.</strong> A <code>from()</code> ends wherever the element is
+      right now, which may be halfway.
     </li>
     <li>
-      <a routerLink="/docs/guides">Guides</a> — SSR, testing, route transitions, reduced motion,
-      smooth scrolling.
+      <strong>Give entrances and loops their own <code>injectGSAP</code>,</strong> or they start
+      again on every change.
     </li>
-    <li><a routerLink="/basic-tween">Live examples</a> — every idea, running, with its source.</li>
+    <li>
+      <strong>These still start over:</strong> ScrollTrigger, Flip, and anything inside
+      <code>gsap.matchMedia()</code>.
+    </li>
+    <li>
+      <strong>Changes many times a second?</strong> Use <code>gsap.quickTo</code>, like the
+      <a routerLink="/pointer-follow">pointer follower</a>.
+    </li>
+  </ul>
+  <p>
+    <strong>React to an event.</strong> Wrap any handler that makes a tween, so it's cleaned up with
+    the component. Only setting a signal? No wrapper needed.
+  </p>
+  <app-code-preview [code]="react" />
+
+  <h2>Next</h2>
+  <ul>
+    <li><a routerLink="/basic-tween">Live examples</a>, all with source</li>
+    <li><a routerLink="/docs/api">API reference</a></li>
+    <li><a routerLink="/docs/guides">Guides</a> for plugins, testing, SSR and more</li>
   </ul>
 </app-doc-page>

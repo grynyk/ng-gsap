@@ -1,8 +1,7 @@
 <app-example-page title="Timeline" source="timeline" entryPoint="ng-gsap">
   <p>
-    A timeline is just something you build inside the <code>injectGSAP</code> callback. Because the
-    callback reads <code>stagger()</code>, changing the slider reverts the old timeline and builds a
-    new one — there is no teardown code in this component at all.
+    Move the slider. The callback reads <code>stagger()</code>, so the old timeline is reverted and
+    a new one plays.
   </p>
 
   <div class="example-stage" #stage>

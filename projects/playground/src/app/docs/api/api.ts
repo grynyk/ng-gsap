@@ -1,35 +1,37 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CodePreview } from '../../shared/code-preview/code-preview';
 import { DocPage } from '../../shared/doc-page/doc-page';
 
-const INJECT_GSAP = `const { context, contextSafe } = injectGSAP(
-  (ctx) => {
-    gsap.to('.box', { x: this.open() ? 220 : 0 });
-  },
-  { scope: this.stage },   // optional; also takes { injector }
-);`;
+const INJECT_GSAP = `private anim = injectGSAP(() => {
+  this.cards(); // read it, and this re-runs when it changes
+  gsap.from('.card', { y: 24, autoAlpha: 0 });
 
-const CONTEXT_SAFE = `// creates a tween → wrap it, so it joins the same context
+  return () => {}; // optional: your own cleanup
+}, { scope: this.list });`;
+
+const CONTEXT_SAFE = `// makes a tween, so wrap it
 protected spin = this.anim.contextSafe((event: MouseEvent) => {
   gsap.to(event.target, { rotate: '+=180' });
 });
 
-// only writes a signal → no wrapper needed, the callback re-runs and cleans up
-protected toggle() {
-  this.open.update((v) => !v);
+// only sets a signal, so don't
+protected add(): void {
+  this.cards.update((cards) => [...cards, 'New']);
 }`;
 
 const PROVIDE_GSAP = `provideGsap({
-  plugins: [ScrollTrigger],                        // registered once, app-wide
+  plugins: [ScrollTrigger],                        // gsap.registerPlugin()
   defaults: { ease: 'power2.out', duration: 0.6 }, // gsap.defaults()
-  respectReducedMotion: true,                      // honour the OS setting
+  config: { nullTargetWarn: false },               // gsap.config()
+  effects: [fadeUp],                               // gsap.registerEffect() for each
+  respectReducedMotion: true,                      // off by default
 });`;
 
-const ANIMATION_SIGNALS = `private timeline = gsap.timeline().to('.box', { x: 200 });
+const ANIMATION_SIGNALS = `private timeline = gsap.timeline();
 protected playback = animationSignals(this.timeline);
 
-// <progress [value]="playback.progress()"></progress>
-// playback.isActive() / playback.duration() are signals too`;
+// <progress [value]="playback.progress()"></progress>`;
 
 const GSAP_SCRUB = `private timeline = gsap.timeline({ paused: true });
 protected progress = gsapScrub(this.timeline);
@@ -39,26 +41,19 @@ protected progress = gsapScrub(this.timeline);
 const SCROLL_TRIGGER = `import { injectScrollTrigger } from 'ng-gsap/scroll-trigger';
 
 protected scroll = injectScrollTrigger({
-  trigger: this.section,     // element, ElementRef, or a signal of one
+  trigger: this.section, // element, ElementRef, or a viewChild() signal
   start: 'top center',
   end: 'bottom center',
-  pin: true,                 // the full ScrollTrigger.StaticVars surface
 });
 
-// scroll.progress() · scroll.isActive() · scroll.direction()
-// scroll.instance() · scroll.isSupported`;
+// <div [style.opacity]="scroll.progress()">`;
 
 const ROUTER = `import { provideGsapRouteTransitions } from 'ng-gsap/router';
 
 provideGsapRouteTransitions({
-  // the context is { element, depth, from, to }:
-  // depth 0 is the top-level outlet, 1 a view inside it, and so on;
-  // from and to are the URLs being left and entered
   enter: ({ element, depth }) =>
     gsap.from(element, { autoAlpha: 0, y: depth === 0 ? 24 : 12, duration: 0.4 }),
   leave: ({ element }) => gsap.to(element, { autoAlpha: 0, duration: 0.3 }),
-  skipInitialTransition: true,     // default: the first view the app renders isn't animated
-  outletSelector: 'router-outlet', // default: narrow it only for sibling outlets at one level
 });`;
 
 const TESTING = `import { advanceGsap, provideGsapTesting } from 'ng-gsap/testing';
@@ -67,11 +62,11 @@ TestBed.configureTestingModule({ providers: [provideGsapTesting()] });
 
 const tween = gsap.to(box, { x: 100, duration: 1 });
 advanceGsap(500);
-expect(tween.progress()).toBe(0.5); // exactly 0.5, every run`;
+expect(tween.progress()).toBe(0.5); // exactly, every run`;
 
 @Component({
   selector: 'app-api',
-  imports: [DocPage, CodePreview],
+  imports: [DocPage, CodePreview, RouterLink],
   templateUrl: './api.html',
 })
 export class Api {

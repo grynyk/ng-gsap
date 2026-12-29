@@ -8,18 +8,16 @@ import { ExamplePage } from '../../shared/example-page/example-page';
 const SNIPPET = `private stage = viewChild.required<ElementRef>('stage');
 
 private anim = injectGSAP(() => {
+  this.seed(); // read it, so shuffle() replays this
   gsap.from('.chip', { scale: 0, stagger: 0.05 });
 }, { scope: this.stage });
 
-// A handler that CREATES animations lives outside the reactive callback, so
-// wrap it: the tweens it makes join the same context and get reverted with
-// everything else when this component is destroyed.
+// makes a tween, so wrap it
 protected burst = this.anim.contextSafe((event: MouseEvent) => {
   gsap.to(event.target, { rotate: '+=180', y: gsap.utils.random(-20, 20) });
 });
 
-// A plain signal write needs NO wrapper — the callback re-runs and cleans up
-// after itself. Wrapping this would be cargo cult.
+// only sets a signal, so don't
 protected shuffle = () => this.seed.update((n) => n + 1);`;
 
 const CHIPS = ['tween', 'timeline', 'stagger', 'ease', 'scrub', 'context'];

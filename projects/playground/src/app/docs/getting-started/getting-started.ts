@@ -14,7 +14,7 @@ import { provideGsap } from 'ng-gsap';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideGsap({
-      plugins: [ScrollTrigger], // only the ones you use; the rest stay tree-shaken out
+      plugins: [ScrollTrigger],
       defaults: { ease: 'power2.out', duration: 0.6 },
       respectReducedMotion: true,
     }),
@@ -26,24 +26,39 @@ import { gsap } from 'gsap';
 import { injectGSAP } from 'ng-gsap';
 
 @Component({
-  selector: 'app-box',
-  template: \`<div #stage><div class="box"></div></div>\`,
+  selector: 'app-cards',
+  template: \`
+    <button (click)="add()">Add</button>
+    <div #list>
+      @for (card of cards(); track card) {
+        <div class="card">{{ card }}</div>
+      }
+    </div>
+  \`,
 })
-export class Box {
-  private stage = viewChild.required<ElementRef>('stage');
-  protected open = signal(false);
+export class Cards {
+  private list = viewChild.required<ElementRef>('list');
+  protected cards = signal(['One', 'Two', 'Three']);
 
   constructor() {
     injectGSAP(() => {
-      // \`open\` is read here, so this re-runs whenever it changes
-      gsap.to('.box', { x: this.open() ? 220 : 0 });
-    }, { scope: this.stage });
+      this.cards(); // read it, and this re-runs when it changes
+      gsap.from('.card', { y: 24, autoAlpha: 0, stagger: 0.05 });
+    }, { scope: this.list });
   }
 
-  protected toggle() {
-    this.open.update((v) => !v);
+  protected add(): void {
+    this.cards.update((cards) => [...cards, \`Card \${cards.length + 1}\`]);
   }
 }`;
+
+const FOLLOW = `private panel = injectGSAP(() => {
+  gsap.to('.panel', { x: this.open() ? 220 : 0 });
+}, { scope: this.stage, revertOnUpdate: false });`;
+
+const REACT = `protected spin = this.panel.contextSafe((event: MouseEvent) => {
+  gsap.to(event.target, { rotate: '+=180' });
+});`;
 
 @Component({
   selector: 'app-getting-started',
@@ -55,4 +70,6 @@ export class GettingStarted {
   protected readonly installManual = INSTALL_MANUAL;
   protected readonly provide = PROVIDE;
   protected readonly first = FIRST;
+  protected readonly follow = FOLLOW;
+  protected readonly react = REACT;
 }

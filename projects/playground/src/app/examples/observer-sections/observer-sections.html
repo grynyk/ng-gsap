@@ -1,0 +1,31 @@
+<app-example-page
+  title="Swipe sections"
+  source="observer-sections"
+  entryPoint="ng-gsap + gsap/Observer"
+>
+  <p>Swipe, drag, or scroll sideways.</p>
+  <p>
+    <code>Observer</code> turns all three into the same callbacks, and they only change
+    <code>index()</code>. A second <code>injectGSAP</code> reads it and slides the track, so the
+    buttons work the same way.
+  </p>
+
+  <div class="stage" #stage>
+    <div class="track">
+      @for (section of sections; track section.title; let i = $index) {
+        <section class="panel" [attr.aria-hidden]="i !== index()" [style.--hue]="340 - i * 28">
+          <h2>{{ section.title }}</h2>
+          <p>{{ section.text }}</p>
+        </section>
+      }
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" [disabled]="index() === 0" (click)="go(-1)">Previous</button>
+    <button class="btn" [disabled]="index() === sections.length - 1" (click)="go(1)">Next</button>
+    <span class="readout" aria-live="polite">{{ index() + 1 }} / {{ sections.length }}</span>
+  </div>
+
+  <app-code-preview [code]="snippet" />
+</app-example-page>

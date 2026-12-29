@@ -11,9 +11,7 @@ protected progress = signal(0);
 
 private timeline: gsap.core.Timeline | undefined;
 
-// Building the timeline inside the callback means the context owns it. Reading
-// stagger() makes it a dependency: move the slider and the old timeline is
-// reverted and a new one built. There is no teardown code in this component.
+// reads stagger(), so moving the slider rebuilds the timeline
 private anim = injectGSAP(() => {
   this.timeline = gsap
     .timeline({ onUpdate: () => this.progress.set(this.timeline?.progress() ?? 0) })

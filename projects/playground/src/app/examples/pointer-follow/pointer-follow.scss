@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.example-stage {
+  min-height: 280px;
+}
+
+.dot {
+  // Each dot trails the one before it: smaller and fainter.
+  --size: calc(44px - var(--i) * 8px);
+
+  position: absolute;
+  top: calc(50% - var(--size) / 2);
+  left: calc(50% - var(--size) / 2);
+  z-index: calc(4 - var(--i));
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--gradient);
+  opacity: calc(1 - var(--i) * 0.2);
+  pointer-events: none;
+}

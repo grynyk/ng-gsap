@@ -1,95 +1,205 @@
-<app-doc-page
-  title="Guides"
-  lede="The five things people ask about after the first animation works."
->
-  <h2>Server-side rendering</h2>
+<app-doc-page title="Guides" lede="Short answers for when the first animation works.">
+  <h2>Keep selectors inside the component</h2>
+  <p>Pass the host element as <code>scope</code>. No template ref needed:</p>
+  <app-code-preview [code]="hostScope" />
   <p>
-    <code>injectGSAP</code> runs in the <code>write</code> phase of Angular's render lifecycle,
-    which never executes on the server. There is no <code>isPlatformBrowser</code> check to write
-    and no <code>afterNextRender</code> wrapper to remember.
-  </p>
-  <app-code-preview [code]="ssr" />
-  <div class="note">
-    <p>
-      This site is the proof: it is built with <code>outputMode: "static"</code>, so every one of
-      its pages — each example included — is rendered in Node with no DOM on every build. A
-      checked-in script then asserts the server output contains real content and no GSAP side
-      effects.
-    </p>
-  </div>
-  <p>
-    <code>injectScrollTrigger</code> and <code>provideGsapRouteTransitions</code> are server-safe
-    the same way: both detect that there is no browser and stay inert instead of throwing.
+    Target inside an <code>&#64;if</code>? Use a <code>viewChild()</code> signal instead.
+    <code>injectGSAP</code> waits until it exists.
   </p>
 
-  <h2>Testing</h2>
-  <p>
-    <code>ng-gsap/testing</code> freezes GSAP so nothing moves except what you move, then lets you
-    advance it by an exact number of milliseconds.
-  </p>
-  <app-code-preview [code]="testing" title="box.spec.ts" />
-  <div class="note">
-    <p>
-      Because the global timeline is paused, <code>gsap.set()</code> does not apply inside a frozen
-      test — it is a zero-duration tween, and a paused timeline never renders it. Set properties
-      directly, or drive them through an animation you advance.
-    </p>
-  </div>
+  <h2>Clean up</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Handled for you</th>
+        <th>Yours to remove</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          Tweens, timelines, <code>ScrollTrigger</code>, <code>Observer</code>,
+          <code>Draggable</code>, <code>SplitText</code>
+        </td>
+        <td><code>gsap.ticker</code> callbacks, <code>addEventListener</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>For the right-hand column, return a function. It runs before each re-run and on destroy:</p>
+  <app-code-preview [code]="cleanup" />
+  <p>See it with a DOM listener: <a routerLink="/pointer-follow">Pointer follower</a>.</p>
 
-  <p>
-    Note that <strong>fake timers cannot drive GSAP</strong>, in this or any wrapper: GSAP captures
-    a direct reference to <code>Date.now</code> when its module first loads, so it keeps reading
-    real wall-clock time no matter what <code>vi.useFakeTimers()</code> does to the global
-    <code>Date</code>. <code>advanceGsap</code> seeks GSAP's global timeline instead, which
-    sidesteps the clock entirely — that is why it is exact rather than approximately right.
-  </p>
+  <h2>Use plugins</h2>
+  <ul>
+    <li>
+      <strong>Used everywhere?</strong> Add it to
+      <code>provideGsap({{ '{' }} plugins: [...] {{ '}' }})</code>.
+    </li>
+    <li>
+      <strong>Used in one place?</strong> Register it there. On a lazy route, it stays out of your
+      main bundle.
+    </li>
+  </ul>
+  <app-code-preview [code]="pluginLocal" title="gallery.ts" />
+  <table>
+    <thead>
+      <tr>
+        <th>Plugin</th>
+        <th>gsap</th>
+        <th>See it / use it</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>ScrollTrigger</code></td>
+        <td>3.12+</td>
+        <td>
+          <a routerLink="/scroll-progress">ScrollTrigger progress</a>, or
+          <code>scrollTrigger</code> in any tween
+        </td>
+      </tr>
+      <tr>
+        <td><code>Flip</code></td>
+        <td>3.12+</td>
+        <td><a routerLink="/flip-grid">Flip grid</a></td>
+      </tr>
+      <tr>
+        <td><code>Observer</code></td>
+        <td>3.12+</td>
+        <td><a routerLink="/observer-sections">Swipe sections</a></td>
+      </tr>
+      <tr>
+        <td><code>Draggable</code></td>
+        <td>3.12+</td>
+        <td><a routerLink="/draggable">Drag and throw</a></td>
+      </tr>
+      <tr>
+        <td><code>MotionPathPlugin</code></td>
+        <td>3.12+</td>
+        <td><a routerLink="/svg-morph">Morph along a path</a></td>
+      </tr>
+      <tr>
+        <td><code>ScrollToPlugin</code>, <code>TextPlugin</code></td>
+        <td>3.12+</td>
+        <td><code>scrollTo</code> or <code>text</code> in any tween</td>
+      </tr>
+      <tr>
+        <td><code>InertiaPlugin</code></td>
+        <td>3.13+</td>
+        <td><a routerLink="/draggable">Drag and throw</a></td>
+      </tr>
+      <tr>
+        <td><code>SplitText</code></td>
+        <td>3.13+</td>
+        <td><a routerLink="/text-reveal">Text reveal</a></td>
+      </tr>
+      <tr>
+        <td><code>DrawSVGPlugin</code></td>
+        <td>3.13+</td>
+        <td><a routerLink="/svg-draw">SVG draw-in</a></td>
+      </tr>
+      <tr>
+        <td><code>MorphSVGPlugin</code></td>
+        <td>3.13+</td>
+        <td><a routerLink="/svg-morph">Morph along a path</a></td>
+      </tr>
+      <tr>
+        <td><code>ScrambleTextPlugin</code></td>
+        <td>3.13+</td>
+        <td><code>scrambleText</code> in any tween</td>
+      </tr>
+      <tr>
+        <td><code>ScrollSmoother</code></td>
+        <td>3.13+</td>
+        <td>One per page, so create it in your root component</td>
+      </tr>
+    </tbody>
+  </table>
 
-  <h2>Route transitions</h2>
-  <p>
-    <code>ng-gsap/router</code> animates routed views in and out app-wide, without touching a single
-    component.
-  </p>
-  <app-code-preview [code]="router" title="app.config.ts" />
-  <p>
-    Angular's router does not wait for animations before destroying a view, so rather than blocking
-    navigation, <code>leave</code> receives a pinned clone of the outgoing element and animates
-    that. The clone keeps its classes and inline styles; what it cannot carry over is live state —
-    canvas contents, video position, uncommitted form input. Animate only on <code>enter</code> for
-    views where that matters.
-  </p>
+  <h2>Reuse an animation</h2>
+  <p>Register it once as an effect, then call it by name:</p>
+  <app-code-preview [code]="effects" />
 
   <h2>Reduced motion</h2>
   <app-code-preview [code]="reducedMotion" />
+  <p>When the OS asks for less motion:</p>
+  <ul>
+    <li>
+      <strong>Animations</strong> jump to their end state. Callbacks still fire, and scroll
+      scrubbing still works.
+    </li>
+    <li>
+      <strong>Endless loops</strong> (<code>repeat: -1</code>) don't play. The element stays how
+      your CSS draws it, so make sure that looks right on its own.
+    </li>
+    <li>
+      <strong>Loops with an end</strong>, like <code>repeat: 3</code>, run through to it 100×
+      faster.
+    </li>
+    <li><strong>Setting turned off again?</strong> Everything plays normally, loops included.</li>
+  </ul>
   <p>
-    While the OS reports <code>prefers-reduced-motion: reduce</code>, animation collapses to its end
-    state. Elements land where they belong instead of being stranded mid-<code>from()</code>,
-    callbacks still fire, and ScrollTrigger still scrubs. It reacts to the setting changing
-    mid-session and restores normal playback on teardown.
+    Got a loop that has to keep moving, like a loading spinner? Make it a CSS animation. This
+    setting only affects GSAP.
   </p>
+
+  <h2>Server-side rendering</h2>
+  <p>
+    Nothing to do. <code>injectGSAP</code> never runs on the server, and
+    <code>injectScrollTrigger</code> and route transitions switch themselves off there. This whole
+    site is prerendered that way.
+  </p>
+
+  <h2>Test an animation</h2>
+  <app-code-preview [code]="testing" title="box.spec.ts" />
+  <ul>
+    <li>
+      <strong>Fake timers don't work on GSAP.</strong> It keeps its own reference to the real clock.
+      Use <code>advanceGsap</code>.
+    </li>
+    <li>
+      <strong><code>gsap.set()</code> does nothing here</strong>, because GSAP is paused. Set the
+      style directly.
+    </li>
+  </ul>
+
+  <h2>Animate route changes</h2>
+  <app-code-preview [code]="router" title="app.config.ts" />
+  <ul>
+    <li><strong>Nested routes:</strong> only the view that changed animates.</li>
+    <li>
+      <strong>Param-only changes:</strong> nothing animates, because Angular reuses the component.
+    </li>
+    <li>
+      <strong><code>leave</code> gets a copy of the old page</strong>, since the router removes the
+      real one straight away. Canvas contents, video position and typed form input aren't copied.
+    </li>
+    <li>
+      <strong>In e2e tests:</strong> that copy is briefly in the DOM, so selectors can match twice.
+    </li>
+  </ul>
 
   <h2>Smooth scrolling</h2>
   <p>
-    ng-gsap ships no smooth-scroll wrapper. The wiring is short enough to own. With
-    <a href="https://github.com/darkroomengineering/lenis" target="_blank" rel="noopener">Lenis</a>,
-    a separate library that keeps the page's native scroll, ScrollTrigger needs two things: Lenis
-    must run on GSAP's ticker so both update in the same frame, and every Lenis scroll event must
-    call <code>ScrollTrigger.update</code>. Put this in your root component to enable it app-wide:
+    Use
+    <a href="https://github.com/darkroomengineering/lenis" target="_blank" rel="noopener">Lenis</a>.
+    It keeps native scroll, so ScrollTrigger works with it. Put this in your root component:
   </p>
   <app-code-preview [code]="smoothScroll" title="app.ts" />
-  <p>
-    Add <code>node_modules/lenis/dist/lenis.css</code> to the <code>styles</code> array in
-    <code>angular.json</code>. <code>lagSmoothing(0)</code> stops GSAP from adjusting its clock
-    after a long frame, which would otherwise let Lenis and ScrollTrigger drift apart. Restoring
-    GSAP's defaults on teardown matters when Lenis lives in a single page rather than the root, as
-    it does in the <a routerLink="/smooth-scroll">smooth scrolling example</a>. Lenis honours
-    <code>prefers-reduced-motion</code> by default, so it pairs with
-    <code>respectReducedMotion</code> without extra code.
-  </p>
-  <div class="note">
-    <p>
-      If you would rather stay inside GSAP, its own <code>ScrollSmoother</code> plugin ships in the
-      <code>gsap</code> package. It needs a wrapper and a content element around the page instead of
-      keeping native scroll.
-    </p>
-  </div>
+  <ul>
+    <li>
+      <strong>Add the CSS:</strong> <code>node_modules/lenis/dist/lenis.css</code> in
+      <code>styles</code> in <code>angular.json</code>.
+    </li>
+    <li>
+      <strong>Why <code>lagSmoothing(0)</code>?</strong> Otherwise GSAP and Lenis drift apart after
+      a slow frame.
+    </li>
+    <li><strong>Reduced motion:</strong> Lenis respects it by default.</li>
+    <li>
+      <strong>Rather stay in GSAP?</strong> Use <code>ScrollSmoother</code> (3.13+). It needs two
+      wrapper elements around your page.
+    </li>
+  </ul>
+  <p><a routerLink="/smooth-scroll">Try it live</a>.</p>
 </app-doc-page>

@@ -1,8 +1,8 @@
 <app-example-page title="Basic tween" source="basic-tween" entryPoint="ng-gsap">
+  <p>Click the box. It slides out, and back.</p>
   <p>
-    <code>injectGSAP</code> runs its callback inside an Angular render effect. Nothing here declares
-    what the animation depends on: Angular tracks the signals you read, and <code>open()</code> is
-    read inside the callback. Click the box — nothing else is wired up.
+    The click only flips a signal. With <code>revertOnUpdate: false</code>, each move starts from
+    wherever the box is, so try clicking again mid-slide.
   </p>
 
   <div class="example-stage" #container>

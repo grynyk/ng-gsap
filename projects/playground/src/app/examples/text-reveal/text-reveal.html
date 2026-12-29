@@ -1,15 +1,14 @@
 <app-example-page title="Text reveal" source="text-reveal" entryPoint="ng-gsap + gsap/SplitText">
   <p>
-    <code>SplitText</code> shipped free in GSAP core after the Webflow acquisition — no separate
-    club license needed anymore. Its <code>mask: 'lines'</code> option auto-wraps each line in an
-    overflow-hidden mask, so words can slide up from underneath. <code>injectGSAP</code> reverts and
-    rebuilds the split cleanly on every replay.
+    Hit replay. <code>SplitText</code> cuts the heading into words, and
+    <code>mask: 'lines'</code> hides each one until it slides up.
   </p>
+  <p>The split is undone before every replay and on destroy. Needs gsap 3.13+.</p>
 
   <div class="example-stage hero-stage">
     <div class="hero" #heading>
       <h2 class="hero-title">Animate anything, <span class="accent">declaratively.</span></h2>
-      <p class="hero-sub">Signals in, GSAP out — nothing to declare, nothing to clean up.</p>
+      <p class="hero-sub">Signals in, GSAP out.</p>
     </div>
   </div>
 

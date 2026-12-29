@@ -1,9 +1,7 @@
 <app-example-page title="Two-way scrubber" source="scrubber" entryPoint="ng-gsap">
+  <p>Drag the slider to seek, or hit play and watch it follow.</p>
   <p>
-    <code>gsapScrub</code> returns a plain <code>WritableSignal</code> bound both ways to the
-    timeline: drag the slider to seek, or hit play and watch the slider follow along. Alongside it,
-    <code>animationSignals</code> mirrors the same timeline read-only — with
-    <code>killOnDestroy: false</code>, since <code>gsapScrub</code> already owns its lifetime.
+    <code>gsapScrub</code> links the two both ways. <code>animationSignals</code> feeds the readout.
   </p>
 
   <div class="example-stage" #container>

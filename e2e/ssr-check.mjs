@@ -30,6 +30,10 @@ const EXPECTED_ROUTES = [
   ['text-reveal', 'Text reveal'],
   ['flip-grid', 'Flip grid'],
   ['svg-draw', 'SVG draw-in'],
+  ['pointer-follow', 'Pointer follower'],
+  ['svg-morph', 'Morph along a path'],
+  ['draggable', 'Drag and throw'],
+  ['observer-sections', 'Swipe sections'],
 ];
 
 /**

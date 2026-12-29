@@ -1,37 +1,30 @@
 <h1>ng-gsap</h1>
-<p class="lede">Signals-first GSAP for Angular.</p>
+<p class="lede">GSAP for Angular, driven by signals.</p>
 
 <p class="intro">
-  GSAP does the animating. This library handles the part that's tedious in a component: knowing
-  <em>when</em> to re-run an animation, and cleaning up what it made.
+  You write the animation. ng-gsap runs it at the right time and cleans up after it.
 </p>
 
-<app-code-preview [code]="snippet" title="box.ts" />
+<app-code-preview [code]="snippet" title="cards.ts" />
 
-<p class="intro">
-  Nothing above declares what the animation depends on. Angular already tracks the signals you read,
-  so reading <code>open()</code> inside the callback is enough — flip it and the animation re-runs,
-  with the previous run already reverted.
-</p>
+<p class="intro">Add a card and the entrance replays. That's all the wiring there is.</p>
 
 <div class="pitch">
   <div class="pitch-item">
-    <strong>Nothing to declare</strong>
-    <span
-      >Dependencies come from the signals you actually read. No list to write or keep in sync.</span
-    >
+    <strong>Re-runs by itself</strong>
+    <span>Read a signal and you're subscribed. No dependency list.</span>
   </div>
   <div class="pitch-item">
-    <strong>Nothing to clean up</strong>
-    <span>Every tween the callback makes is reverted before it re-runs, and again on destroy.</span>
+    <strong>Cleans up</strong>
+    <span>Reverted before every re-run, and on destroy.</span>
   </div>
   <div class="pitch-item">
-    <strong>Safe to server-render</strong>
-    <span>Runs in the render phase, which never executes on the server. No platform checks.</span>
+    <strong>SSR-safe</strong>
+    <span>Never runs on the server. No platform checks.</span>
   </div>
   <div class="pitch-item">
-    <strong>Built for zoneless</strong>
-    <span>GSAP's ticker stays out of Angular; signals notify the template directly.</span>
+    <strong>Zoneless or zone.js</strong>
+    <span>Works with both. <code>injectGSAP</code> runs outside the zone.</span>
   </div>
 </div>
 

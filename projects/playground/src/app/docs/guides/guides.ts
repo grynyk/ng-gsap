@@ -3,11 +3,40 @@ import { RouterLink } from '@angular/router';
 import { CodePreview } from '../../shared/code-preview/code-preview';
 import { DocPage } from '../../shared/doc-page/doc-page';
 
-const SSR = `// Nothing to configure. injectGSAP runs in the render lifecycle's
-// write phase, which never executes on the server.
+const HOST_SCOPE = `injectGSAP(() => {
+  gsap.from('.title', { autoAlpha: 0, y: 12 });
+}, { scope: inject(ElementRef) });`;
+
+const CLEANUP = `injectGSAP(() => {
+  const tick = () => this.draw();
+  gsap.ticker.add(tick);
+
+  return () => gsap.ticker.remove(tick);
+});`;
+
+const PLUGIN_LOCAL = `import { gsap } from 'gsap';
+import { Flip } from 'gsap/Flip';
+
+gsap.registerPlugin(Flip);
+
+@Component({ /* ... */ })
+export class Gallery {}`;
+
+const EFFECTS = `// app.config.ts
+provideGsap({
+  effects: [
+    {
+      name: 'fadeUp',
+      effect: (targets, config) => gsap.from(targets, { autoAlpha: 0, y: config.y }),
+      defaults: { y: 24 },
+    },
+  ],
+});
+
+// any component
 injectGSAP(() => {
-  gsap.to('.box', { x: 220 });
-}, { scope: this.stage });`;
+  gsap.effects['fadeUp']('.card', { y: 40 });
+}, { scope: this.list });`;
 
 const TESTING = `import { advanceGsap, provideGsapTesting } from 'ng-gsap/testing';
 
@@ -15,16 +44,14 @@ beforeEach(() => {
   TestBed.configureTestingModule({ providers: [provideGsapTesting()] });
 });
 
-it('slides the box open', async () => {
-  // Box animates '.box' with { x: 220, duration: 1, ease: 'none' } while open
+it('slides the box in', async () => {
+  // Box runs gsap.to('.box', { x: 220, duration: 1, ease: 'none' })
   const fixture = TestBed.createComponent(Box);
-  fixture.componentInstance.open.set(true);
-  fixture.detectChanges();
-  await fixture.whenStable(); // the render effect has run, the tween exists
+  await fixture.whenStable(); // the tween exists now
 
   advanceGsap(500);
 
-  expect(gsap.getProperty('.box', 'x')).toBe(110); // halfway, exactly, every run
+  expect(gsap.getProperty('.box', 'x')).toBe(110); // halfway, exactly
 });`;
 
 const ROUTER = `import { provideGsapRouteTransitions } from 'ng-gsap/router';
@@ -40,27 +67,26 @@ providers: [
 
 const REDUCED_MOTION = `provideGsap({ respectReducedMotion: true });`;
 
-const SMOOTH_SCROLL = `import { afterRenderEffect } from '@angular/core';
-import { gsap } from 'gsap';
+const SMOOTH_SCROLL = `import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { injectGSAP } from 'ng-gsap';
 
 export class App {
   constructor() {
-    // Render effects never run on the server, so Lenis is never constructed there.
-    afterRenderEffect((onCleanup) => {
+    injectGSAP(() => {
       const lenis = new Lenis();
       const stopSync = lenis.on('scroll', ScrollTrigger.update);
       const tick = (time: number) => lenis.raf(time * 1000); // ticker time is in seconds
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
 
-      onCleanup(() => {
+      return () => {
         gsap.ticker.remove(tick);
         gsap.ticker.lagSmoothing(500, 33); // GSAP's defaults
         stopSync();
         lenis.destroy();
-      });
+      };
     });
   }
 }`;
@@ -71,7 +97,10 @@ export class App {
   templateUrl: './guides.html',
 })
 export class Guides {
-  protected readonly ssr = SSR;
+  protected readonly hostScope = HOST_SCOPE;
+  protected readonly cleanup = CLEANUP;
+  protected readonly pluginLocal = PLUGIN_LOCAL;
+  protected readonly effects = EFFECTS;
   protected readonly testing = TESTING;
   protected readonly router = ROUTER;
   protected readonly reducedMotion = REDUCED_MOTION;

@@ -7,13 +7,23 @@
  * ranges, and the schematic — none of which internal builds can catch, because
  * internally everything resolves through tsconfig path mappings instead.
  *
- * Run with: yarn verify:package   (after `yarn build:lib`)
+ * The built app is then opened in a browser, to prove a tween actually runs.
+ *
+ * Run with: yarn verify:package [angular major]   (after `yarn build:lib`)
+ * The major defaults to 22; CI also runs the oldest supported one, 21.
  */
 import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const major = process.argv[2] ?? '22';
+if (!/^\d+$/.test(major)) {
+  throw new Error(`Expected an Angular major version, got "${major}".`);
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const workspace = await mkdtemp(join(tmpdir(), 'ng-gsap-verify-'));
@@ -27,18 +37,59 @@ function step(message) {
   console.log(`\n── ${message}`);
 }
 
+/** Serves the built app and checks that injectGSAP really moves the box. */
+async function verifyInBrowser(dist) {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+  const server = createServer(async (req, res) => {
+    const file = req.url === '/' ? '/index.html' : req.url;
+    try {
+      const body = await readFile(join(dist, file));
+      res.setHeader('content-type', types[extname(file)] ?? 'application/octet-stream');
+      res.end(body);
+    } catch {
+      res.statusCode = 404;
+      res.end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  const browser = await chromium.launch();
+
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+
+    await page.goto(`http://localhost:${server.address().port}/`);
+    await page.locator('button').click();
+    await page.waitForTimeout(1500);
+    const transform = await page.locator('.box').evaluate((el) => el.style.transform);
+
+    if (!transform.includes('220px')) {
+      throw new Error(`The tween did not run: transform is "${transform}"`);
+    }
+    if (errors.length) {
+      throw new Error(`Console errors: ${errors.join(' | ')}`);
+    }
+    console.log(`   the box moved (${transform}) with no console errors`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
 try {
   step('Packing dist/ng-gsap');
   run('npm', ['pack', './dist/ng-gsap', '--pack-destination', workspace], root);
   const { version } = JSON.parse(await readFile(join(root, 'dist/ng-gsap/package.json'), 'utf-8'));
   const tarball = join(workspace, `ng-gsap-${version}.tgz`);
 
-  step('Generating a fresh Angular application');
+  step(`Generating a fresh Angular ${major} application`);
   run(
     'npx',
     [
       '--yes',
-      '@angular/cli@22',
+      `@angular/cli@${major}`,
       'new',
       'consumer',
       '--skip-git',
@@ -81,7 +132,8 @@ export const testingTools = [advanceGsap, provideGsapTesting];
 
 @Component({
   selector: 'app-root',
-  template: \`<div #container><div class="box"></div></div>
+  template: \`<button (click)="open.set(true)">Open</button>
+    <div #container><div class="box"></div></div>
     <p>{{ scroll.progress() }}{{ playback.isActive() }}{{ progress() }}</p>\`,
 })
 export class App {
@@ -120,7 +172,19 @@ export const routeTransitions = provideGsapRouteTransitions({
   step('Building the consumer application');
   run('npx', ['ng', 'build'], app);
 
-  console.log('\nPackage verified: exports map, peer ranges, schematic and all four entry points.');
+  const { version: angular } = JSON.parse(
+    await readFile(join(app, 'node_modules/@angular/core/package.json'), 'utf-8'),
+  );
+  if (angular.split('.')[0] !== major) {
+    throw new Error(`Expected Angular ${major}, but the consumer app installed ${angular}`);
+  }
+
+  step('Running the consumer application');
+  await verifyInBrowser(join(app, 'dist/consumer/browser'));
+
+  console.log(
+    `\nPackage verified on Angular ${angular}: exports map, peer ranges, schematic, all four entry points and a live tween.`,
+  );
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }

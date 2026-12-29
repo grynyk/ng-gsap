@@ -7,6 +7,38 @@ From 1.0.0 the public API is stable: no breaking change to any documented export
 release. That covers every entry point — `ng-gsap`, `ng-gsap/router`, `ng-gsap/scroll-trigger` and
 `ng-gsap/testing` — and the exported tokens and types.
 
+## [1.1.0] — Unreleased
+
+### Added
+
+- Angular **21** support. The peer range is now `>=21.0.0`.
+- `injectGSAP` accepts `revertOnUpdate: false`: when a signal changes, the previous animations stop
+  where they are instead of being reverted, so `gsap.to()` carries on from there. Everything still
+  goes back to its original state on destroy.
+- `provideGsap` accepts `config` (`gsap.config()`) and `effects` (`gsap.registerEffect()`), with a new
+  exported `GsapEffect` type.
+- Return a function from the `injectGSAP` callback to clean up event listeners and `gsap.ticker`
+  callbacks. It runs before each re-run and on destroy.
+- Four examples: pointer follower, morph along a path, drag and throw, swipe sections.
+- Guides on plugins, cleanup and effects.
+
+### Changed
+
+- README and docs rewritten: shorter, with more examples.
+
+### Fixed
+
+- With `respectReducedMotion`, endless loops (`repeat: -1`) ran 100× too fast and flashed. They now stay
+  at rest while the OS asks for less motion, and play if that setting is turned off again.
+- An error thrown inside `injectGSAP` or a `contextSafe` handler left gsap's current context pointing
+  at that component, so unrelated tweens created later could be reverted along with it. A callback
+  that throws now also reverts whatever it had already created.
+- `animationSignals().isActive` stayed `true` after `pause()`.
+- In zone.js applications, a `contextSafe` handler that woke gsap's idle ticker made every following
+  frame trigger change detection.
+- Docs: the headline example snapped back instead of animating when it closed.
+- Docs: pages no longer scroll sideways on narrow screens.
+
 ## [1.0.1] — 2026-10-24
 
 ### Changed

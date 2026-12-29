@@ -12,19 +12,19 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   {
     title: 'Scroll down',
-    body: "This panel pins in place while you scroll through it — the page keeps moving, the panel doesn't.",
+    body: "The page keeps moving. This panel doesn't.",
   },
   {
     title: 'Signals drive it',
-    body: 'progress() from injectScrollTrigger picks the active chapter and its crossfade — no separate timeline to keep in sync.',
+    body: 'progress() picks the chapter and its fade.',
   },
   {
     title: 'Keep scrolling',
-    body: 'ScrollTrigger owns the pin and the scrub math; ng-gsap just mirrors its state as plain signals.',
+    body: 'ScrollTrigger does the pinning. ng-gsap hands you the numbers.',
   },
   {
     title: "You're through",
-    body: 'The section unpins here and the page continues normally underneath.',
+    body: 'The panel lets go here, and the page carries on.',
   },
 ];
 
@@ -37,24 +37,20 @@ const HOLD = 0.12;
 
 const SNIPPET = `private story = viewChild.required<ElementRef>('story');
 
-// pin, start, end — the full ScrollTrigger.StaticVars surface, not a bespoke
-// pin API. injectScrollTrigger just mirrors whatever comes back as signals.
 protected scroll = injectScrollTrigger({
   trigger: this.story,
-  start: 'top top+=48',   // pin just below the viewport edge, not flush to it
-  end: '+=200%',          // ~2 viewport heights of pinned scrolling
+  start: 'top top+=48', // pin 48px below the top
+  end: '+=200%',        // stay pinned for two screens of scrolling
   pin: true,
 });
 
-// Progress is squeezed into the middle of the scroll so the first and last
-// chapters hold at full opacity instead of peaking for a single frame.
+// 0 is the first chapter, 3 the last. HOLD keeps both on screen a bit longer
 private position = computed(() => {
   const eased = (this.scroll.progress() - HOLD) / (1 - HOLD * 2);
   return Math.min(1, Math.max(0, eased)) * (CHAPTERS.length - 1);
 });
 
-// each chapter's opacity is a plain function of that — the neighbouring pair
-// crossfades and always sums to 1, so they never double-expose
+// neighbours crossfade and always add up to 1
 protected opacityFor(index: number): number {
   return Math.max(0, 1 - Math.abs(this.position() - index));
 }`;

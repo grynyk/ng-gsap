@@ -39,12 +39,9 @@ const SNIPPET = `protected items = signal<Tile[]>(TILES);
 protected large = signal(false);
 private flipState?: Flip.FlipState;
 
-// viewChildren, not a '.tile' selector string — Angular already tracks every
-// rendered tile, so Flip gets the real elements straight from the query
 private tiles = viewChildren<ElementRef<HTMLElement>>('tile');
 
-// items()/large() are the dependencies — injectGSAP re-runs after Angular's
-// @for reorders the DOM, and Flip.from() animates from the captured "before" state
+// 2. Angular has moved the tiles: animate from the old layout
 private anim = injectGSAP(() => {
   this.items();
   this.large();
@@ -55,8 +52,9 @@ private anim = injectGSAP(() => {
 }, { scope: this.grid });
 
 protected shuffle(): void {
-  this.flipState = Flip.getState(this.tiles().map((t) => t.nativeElement)); // capture "before"
-  this.items.update((list) => shuffle(list)); // Angular reorders the DOM
+  // 1. save the old layout, then change it
+  this.flipState = Flip.getState(this.tiles().map((t) => t.nativeElement));
+  this.items.update((list) => shuffle(list));
 }`;
 
 @Component({

@@ -4,11 +4,8 @@
   entryPoint="ng-gsap/scroll-trigger"
 >
   <p>
-    <code>injectScrollTrigger</code> accepts the full <code>ScrollTrigger.StaticVars</code> surface
-    — including <code>pin</code> — so the same primitive that drove the progress bar earlier can
-    also pin a section and scrub through chapters. Everything below reads the
-    <code>progress</code> signal directly; there's no separate <code>gsap.timeline()</code> to keep
-    in sync with the DOM.
+    Keep scrolling. <code>pin: true</code> holds the section in place, and each chapter fades based
+    on <code>progress()</code>. There's no timeline here.
   </p>
 
   <div class="story" #story>

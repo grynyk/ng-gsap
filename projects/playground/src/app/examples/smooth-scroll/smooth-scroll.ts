@@ -1,5 +1,5 @@
 import type { ElementRef } from '@angular/core';
-import { Component, afterRenderEffect, signal, viewChild } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -17,12 +17,9 @@ private scene = viewChild.required<ElementRef>('scene');
 protected smooth = signal(true);
 
 constructor() {
-  // Render effects never run on the server, so Lenis is never constructed there.
-  // Reading smooth() makes the toggle a dependency: off tears Lenis down, on
-  // builds a fresh one.
-  afterRenderEffect((onCleanup) => {
+  injectGSAP(() => {
     if (!this.smooth()) {
-      return;
+      return undefined;
     }
 
     const lenis = new Lenis(); // honours prefers-reduced-motion by default
@@ -31,16 +28,16 @@ constructor() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    // runs when smooth() flips and again on destroy
-    onCleanup(() => {
+    // runs when smooth() flips, and on destroy
+    return () => {
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33); // GSAP's defaults
       stopSync();
       lenis.destroy();
-    });
+    };
   });
 
-  // ordinary scrubbed ScrollTriggers — they need no changes to work with Lenis
+  // your ScrollTriggers don't change at all
   injectGSAP(() => {
     for (const layer of gsap.utils.toArray<HTMLElement>('.layer')) {
       gsap.to(layer, {
@@ -76,9 +73,9 @@ export class SmoothScroll {
   private readonly scene = viewChild.required<ElementRef<HTMLElement>>('scene');
 
   constructor() {
-    afterRenderEffect((onCleanup) => {
+    injectGSAP(() => {
       if (!this.smooth()) {
-        return;
+        return undefined;
       }
 
       const lenis = new Lenis();
@@ -87,12 +84,12 @@ export class SmoothScroll {
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
 
-      onCleanup(() => {
+      return () => {
         gsap.ticker.remove(tick);
         gsap.ticker.lagSmoothing(LAG_THRESHOLD, ADJUSTED_LAG);
         stopSync();
         lenis.destroy();
-      });
+      };
     });
 
     injectGSAP(

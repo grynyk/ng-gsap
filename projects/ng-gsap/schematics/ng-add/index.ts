@@ -63,10 +63,9 @@ function report(): Rule {
     context.logger.info("  import { injectGSAP } from 'ng-gsap';");
     context.logger.info('');
     context.logger.info('  injectGSAP(() => {');
-    context.logger.info("    gsap.to('.box', { x: this.open() ? 220 : 0 });");
-    context.logger.info('  }, { scope: this.container });');
-    context.logger.info('');
-    context.logger.info('Reading a signal inside the callback is what makes it a dependency.');
+    context.logger.info('    this.cards(); // a signal: read it and this re-runs when it changes');
+    context.logger.info("    gsap.from('.card', { y: 24, autoAlpha: 0, stagger: 0.05 });");
+    context.logger.info('  }, { scope: this.list });');
     context.logger.info('');
   };
 }

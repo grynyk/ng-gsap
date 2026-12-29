@@ -1,0 +1,15 @@
+<app-example-page title="Pointer follower" source="pointer-follow" entryPoint="ng-gsap">
+  <p>Move over the stage, or tap it.</p>
+  <p>
+    <code>gsap.quickTo</code> reuses one tween per axis instead of making a new one for every
+    pointer event. The listener is yours to remove, so the callback returns a function that does it.
+  </p>
+
+  <div class="example-stage" #stage>
+    @for (dot of dots; track dot) {
+      <span class="dot" [style.--i]="dot"></span>
+    }
+  </div>
+
+  <app-code-preview [code]="snippet" />
+</app-example-page>

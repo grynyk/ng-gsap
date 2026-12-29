@@ -1,8 +1,8 @@
 <app-example-page title="Signal-driven list" source="signal-driven-list" entryPoint="ng-gsap">
+  <p>Add a row, remove a row.</p>
   <p>
-    Enter animations come from the dependency itself: the callback reads <code>items()</code>, so
-    adding a row re-runs it, and only rows it hasn't seen before get a tween. Leaving needs the
-    opposite order — animate first, then drop the item from the signal in <code>onComplete</code>.
+    <strong>Enter:</strong> the callback reads <code>items()</code> and animates only the new rows.
+    <strong>Leave:</strong> animate first, then drop the item in <code>onComplete</code>.
   </p>
 
   <div class="list" #list>
