@@ -4,11 +4,16 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "outDir": "../../out-tsc/spec",
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals"],
+    // The source, not the last build: specs of the other entry points import it too.
+    "paths": {
+      "ng-gsap": ["./src/public-api.ts"]
+    }
   },
   "include": [
     "src/**/*.d.ts",
     "src/**/*.spec.ts",
+    "flip/**/*.spec.ts",
     "scroll-trigger/**/*.spec.ts",
     "testing/**/*.ts",
     "router/**/*.spec.ts",

@@ -10,6 +10,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "ng-gsap": ["./dist/ng-gsap"],
+      "ng-gsap/flip": ["./dist/ng-gsap/flip"],
       "ng-gsap/router": ["./dist/ng-gsap/router"],
       "ng-gsap/scroll-trigger": ["./dist/ng-gsap/scroll-trigger"],
       "ng-gsap/testing": ["./dist/ng-gsap/testing"]
