@@ -4,8 +4,20 @@ All notable changes to `ng-gsap` are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 From 1.0.0 the public API is stable: no breaking change to any documented export lands outside a major
-release. That covers every entry point — `ng-gsap`, `ng-gsap/router`, `ng-gsap/scroll-trigger` and
-`ng-gsap/testing` — and the exported tokens and types.
+release. That covers every entry point — `ng-gsap`, `ng-gsap/flip`, `ng-gsap/router`,
+`ng-gsap/scroll-trigger` and `ng-gsap/testing` — and the exported tokens and types.
+
+## [1.2.0] — Unreleased
+
+### Added
+
+- **`ng-gsap/flip`** — `injectFlip('.card', () => this.cards())`. Change a signal, and lists and grids
+  glide to their new layout. New elements fade in, removed ones fade out, and another change halfway
+  carries on from where everything is. Takes any `Flip.from()` option, plus `enter`, `leave` and `scope`.
+
+### Changed
+
+- The Flip grid example uses `injectFlip`, and can add and remove tiles.
 
 ## [1.1.0] — 2026-12-29
 

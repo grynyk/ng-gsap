@@ -1,19 +1,21 @@
-<app-example-page title="Flip grid" source="flip-grid" entryPoint="ng-gsap + gsap/Flip">
-  <p>Shuffle, sort or resize the grid.</p>
+<app-example-page title="Flip grid" source="flip-grid" entryPoint="ng-gsap/flip">
+  <p>Shuffle, sort or resize the grid, or add and remove tiles. Click fast: nothing jumps.</p>
   <p>
-    Save the layout with <code>Flip.getState()</code>, change the signal, and let Angular move the
-    tiles. <code>injectGSAP</code> then runs <code>Flip.from()</code> to animate the difference.
+    The buttons only change a signal. <code>injectFlip</code> measures the tiles just before Angular
+    moves them, and animates from there.
   </p>
 
   <div class="toolbar">
     <button class="btn" (click)="shuffle()">Shuffle</button>
     <button class="btn" (click)="sortAlpha()">Sort A→Z</button>
     <button class="btn" (click)="toggleSize()">Toggle size</button>
+    <button class="btn" (click)="add()">Add</button>
+    <button class="btn" (click)="remove()" [disabled]="!tiles().length">Remove</button>
   </div>
 
-  <div class="grid" [class.large]="large()" #grid>
-    @for (item of items(); track item.id) {
-      <div class="tile" #tile [style.--hue]="item.hue">{{ item.label }}</div>
+  <div class="grid" [class.large]="large()">
+    @for (tile of tiles(); track tile.id) {
+      <div class="tile" [style.--hue]="tile.hue">{{ tile.label }}</div>
     }
   </div>
 

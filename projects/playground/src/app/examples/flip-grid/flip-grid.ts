@@ -1,12 +1,7 @@
-import type { ElementRef } from '@angular/core';
-import { Component, signal, viewChild, viewChildren } from '@angular/core';
-import { gsap } from 'gsap';
-import { Flip } from 'gsap/Flip';
-import { injectGSAP } from 'ng-gsap';
+import { Component, signal } from '@angular/core';
+import { injectFlip } from 'ng-gsap/flip';
 import { CodePreview } from '../../shared/code-preview/code-preview';
 import { ExamplePage } from '../../shared/example-page/example-page';
-
-gsap.registerPlugin(Flip);
 
 interface Tile {
   id: number;
@@ -35,26 +30,28 @@ function shuffle<T>(list: T[]): T[] {
   return copy;
 }
 
-const SNIPPET = `protected items = signal<Tile[]>(TILES);
+const SNIPPET = `import { injectFlip } from 'ng-gsap/flip';
+
+protected tiles = signal<Tile[]>(TILES);
 protected large = signal(false);
-private flipState?: Flip.FlipState;
 
-private tiles = viewChildren<ElementRef<HTMLElement>>('tile');
+constructor() {
+  // whenever one of these changes, every .tile glides to its new place
+  injectFlip('.tile', () => [this.tiles(), this.large()], {
+    duration: 0.6,
+    ease: 'power2.inOut',
+    stagger: 0.03,
+    scale: true,
+  });
+}
 
-// 2. Angular has moved the tiles: animate from the old layout
-private anim = injectGSAP(() => {
-  this.items();
-  this.large();
-  if (this.flipState) {
-    Flip.from(this.flipState, { duration: 0.6, ease: 'power2.inOut', stagger: 0.03, scale: true });
-    this.flipState = undefined;
-  }
-}, { scope: this.grid });
-
+// the handlers only change signals
 protected shuffle(): void {
-  // 1. save the old layout, then change it
-  this.flipState = Flip.getState(this.tiles().map((t) => t.nativeElement));
-  this.items.update((list) => shuffle(list));
+  this.tiles.update((tiles) => shuffle(tiles));
+}
+
+protected remove(): void {
+  this.tiles.update((tiles) => tiles.slice(1));
 }`;
 
 @Component({
@@ -65,46 +62,38 @@ protected shuffle(): void {
 })
 export class FlipGrid {
   protected readonly snippet = SNIPPET;
-  private readonly grid = viewChild.required<ElementRef<HTMLElement>>('grid');
 
-  protected readonly items = signal<Tile[]>(TILES);
+  protected readonly tiles = signal<Tile[]>(TILES);
   protected readonly large = signal(false);
-  private readonly tiles = viewChildren<ElementRef<HTMLElement>>('tile');
-  private flipState?: Flip.FlipState;
+  private nextId = TILES.length + 1;
 
-  private readonly anim = injectGSAP(
-    () => {
-      this.items();
-      this.large();
-      if (this.flipState) {
-        Flip.from(this.flipState, {
-          duration: 0.6,
-          ease: 'power2.inOut',
-          stagger: 0.03,
-          scale: true,
-        });
-        this.flipState = undefined;
-      }
-    },
-    { scope: this.grid },
-  );
-
-  private captureFlipState(): void {
-    this.flipState = Flip.getState(this.tiles().map((tile) => tile.nativeElement));
+  constructor() {
+    injectFlip('.tile', () => [this.tiles(), this.large()], {
+      duration: 0.6,
+      ease: 'power2.inOut',
+      stagger: 0.03,
+      scale: true,
+    });
   }
 
   protected shuffle(): void {
-    this.captureFlipState();
-    this.items.update((list) => shuffle(list));
+    this.tiles.update((tiles) => shuffle(tiles));
   }
 
   protected sortAlpha(): void {
-    this.captureFlipState();
-    this.items.update((list) => [...list].sort((a, b) => a.label.localeCompare(b.label)));
+    this.tiles.update((tiles) => [...tiles].sort((a, b) => a.label.localeCompare(b.label)));
   }
 
   protected toggleSize(): void {
-    this.captureFlipState();
-    this.large.update((v) => !v);
+    this.large.update((large) => !large);
+  }
+
+  protected add(): void {
+    const id = this.nextId++;
+    this.tiles.update((tiles) => [{ id, label: `New ${id}`, hue: (id * 47) % 360 }, ...tiles]);
+  }
+
+  protected remove(): void {
+    this.tiles.update((tiles) => tiles.slice(1));
   }
 }

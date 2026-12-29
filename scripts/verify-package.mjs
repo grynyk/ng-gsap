@@ -2,7 +2,7 @@
  * Verifies the package the way a stranger would consume it.
  *
  * Packs dist/ng-gsap, generates a throwaway Angular app, installs the tarball,
- * runs `ng add ng-gsap`, imports all four entry points, and builds. This is the
+ * runs `ng add ng-gsap`, imports all five entry points, and builds. This is the
  * only check that exercises the published exports map, the peer dependency
  * ranges, and the schematic — none of which internal builds can catch, because
  * internally everything resolves through tsconfig path mappings instead.
@@ -37,7 +37,7 @@ function step(message) {
   console.log(`\n── ${message}`);
 }
 
-/** Serves the built app and checks that injectGSAP really moves the box. */
+/** Serves the built app and checks that injectGSAP and injectFlip really move things. */
 async function verifyInBrowser(dist) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const server = createServer(async (req, res) => {
@@ -61,17 +61,29 @@ async function verifyInBrowser(dist) {
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
 
     await page.goto(`http://localhost:${server.address().port}/`);
-    await page.locator('button').click();
+    await page.locator('button').first().click();
     await page.waitForTimeout(1500);
     const transform = await page.locator('.box').evaluate((el) => el.style.transform);
 
     if (!transform.includes('220px')) {
       throw new Error(`The tween did not run: transform is "${transform}"`);
     }
+
+    // Halfway through, all three are there: two on the move and one fading out.
+    await page.locator('.swap').click();
+    await page.waitForTimeout(200);
+    const during = await page.locator('.card').allInnerTexts();
+    const moving = await page.locator('.card').first().getAttribute('style');
+    await page.waitForTimeout(800);
+    const after = await page.locator('.card').allInnerTexts();
+    if (during.join() !== 'C,A,B' || !moving?.includes('translate') || after.join() !== 'C,A') {
+      throw new Error(`injectFlip did not run: ${during} (${moving}), then ${after}`);
+    }
+
     if (errors.length) {
       throw new Error(`Console errors: ${errors.join(' | ')}`);
     }
-    console.log(`   the box moved (${transform}) with no console errors`);
+    console.log(`   the box moved (${transform}) and the cards swapped, with no console errors`);
   } finally {
     await browser.close();
     server.close();
@@ -123,6 +135,7 @@ try {
     `import { Component, ElementRef, signal, viewChild } from '@angular/core';
 import { gsap } from 'gsap';
 import { animationSignals, gsapScrub, injectGSAP } from 'ng-gsap';
+import { injectFlip } from 'ng-gsap/flip';
 import { injectScrollTrigger } from 'ng-gsap/scroll-trigger';
 import { advanceGsap, provideGsapTesting } from 'ng-gsap/testing';
 
@@ -134,11 +147,14 @@ export const testingTools = [advanceGsap, provideGsapTesting];
   selector: 'app-root',
   template: \`<button (click)="open.set(true)">Open</button>
     <div #container><div class="box"></div></div>
+    @for (card of cards(); track card) { <div class="card">{{ card }}</div> }
+    <button class="swap" (click)="cards.set(['C', 'A'])">Swap</button>
     <p>{{ scroll.progress() }}{{ playback.isActive() }}{{ progress() }}</p>\`,
 })
 export class App {
   private container = viewChild.required<ElementRef>('container');
   protected open = signal(false);
+  protected cards = signal(['A', 'B', 'C']);
   private timeline = gsap.timeline({ paused: true });
   protected progress = gsapScrub(this.timeline);
   protected playback = animationSignals(this.timeline, { killOnDestroy: false });
@@ -146,6 +162,7 @@ export class App {
 
   constructor() {
     injectGSAP(() => { gsap.to('.box', { x: this.open() ? 220 : 0 }); }, { scope: this.container });
+    injectFlip('.card', () => this.cards(), { duration: 0.5 });
   }
 }
 `,
@@ -183,7 +200,7 @@ export const routeTransitions = provideGsapRouteTransitions({
   await verifyInBrowser(join(app, 'dist/consumer/browser'));
 
   console.log(
-    `\nPackage verified on Angular ${angular}: exports map, peer ranges, schematic, all four entry points and a live tween.`,
+    `\nPackage verified on Angular ${angular}: exports map, peer ranges, schematic, all five entry points and live animations.`,
   );
 } finally {
   await rm(workspace, { recursive: true, force: true });

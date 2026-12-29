@@ -331,6 +331,38 @@ try {
     `${orderBefore.join(',')} → ${orderAfter.join(',')}`,
   );
 
+  // Adding glides the others along and fades the new one in; removing fades it out.
+  const tiles = page.locator('.tile');
+  const count = await tiles.count();
+  const second = await box('.tile');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await page.waitForTimeout(150);
+  const adding = {
+    count: await tiles.count(),
+    opacity: Number(await tiles.first().evaluate((el) => getComputedStyle(el).opacity)),
+    moved: Math.round((await tiles.nth(1).boundingBox()).x - second.x),
+  };
+  await settle(900);
+  const slot = Math.round((await tiles.nth(1).boundingBox()).x - second.x);
+  check(
+    'injectFlip adds a tile',
+    adding.count === count + 1 &&
+      adding.opacity > 0 &&
+      adding.opacity < 1 &&
+      adding.moved > 0 &&
+      adding.moved < slot,
+    `opacity ${adding.opacity.toFixed(2)}, neighbour ${adding.moved}px of ${slot}px`,
+  );
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.waitForTimeout(150);
+  const leaving = await page.locator('.tile[inert]').count();
+  await settle(900);
+  check(
+    'injectFlip removes a tile',
+    leaving === 1 && (await tiles.count()) === count,
+    `${leaving} fading out, then ${await tiles.count()} left`,
+  );
+
   // SplitText splits into per-word elements (it adds no classes, hence the tag check).
   await page.goto(`${BASE}/text-reveal`, { waitUntil: 'domcontentloaded' });
   await settle(250);

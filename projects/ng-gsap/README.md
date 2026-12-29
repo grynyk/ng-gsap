@@ -90,6 +90,7 @@ When it runs:
 | Replay from the start when data changes | Read the signal inside `injectGSAP` |
 | Move to match a signal, like open and closed | Same, with `revertOnUpdate: false` |
 | React to an event, like a click | Animate from a `contextSafe` handler |
+| Glide a list or grid to its new layout | Use [`injectFlip`](#injectflip) |
 
 **Match a signal.** Flip `open` halfway through and the panel turns around from where it is:
 
@@ -136,6 +137,7 @@ injectGSAP(() => {
 | `provideGsap` | `ng-gsap` | Set up plugins and defaults for the whole app |
 | `animationSignals` | `ng-gsap` | Show a tween's progress in a template |
 | `gsapScrub` | `ng-gsap` | Hook a slider up to a timeline |
+| `injectFlip` | `ng-gsap/flip` | Glide lists and grids to their new layout |
 | `injectScrollTrigger` | `ng-gsap/scroll-trigger` | Read scroll position as signals |
 | `provideGsapRouteTransitions` | `ng-gsap/router` | Animate route changes |
 | `provideGsapTesting`, `advanceGsap` | `ng-gsap/testing` | Test animations without waiting |
@@ -182,6 +184,42 @@ Drag the slider and the timeline seeks. Play the timeline and the slider follows
 
 Both helpers kill the animation on destroy. Sharing it with something else? Pass
 `{ killOnDestroy: false }`.
+
+### `injectFlip`
+
+```ts
+import { injectFlip } from 'ng-gsap/flip';
+
+protected cards = signal(['One', 'Two', 'Three']);
+
+constructor() {
+  injectFlip('.card', () => this.cards(), { duration: 0.5 });
+}
+```
+
+Change `cards`, and every `.card` glides to its new place. New ones fade in, removed ones fade out.
+
+- **Second argument:** the signals that change the layout. More than one? Return an array:
+  `() => [this.cards(), this.large()]`.
+- **First render:** nothing animates. Use `injectGSAP` for an entrance.
+- **Changed again halfway?** Everything carries on from where it is.
+- **You can pass:** any `Flip.from()` option, like `ease`, `stagger` or `scale`. The plugin is
+  registered for you.
+
+| Option | Default | Change it to |
+| --- | --- | --- |
+| `enter` | Fade in | `(cards) => gsap.from(cards, { y: 20 })`, or `false` for no animation |
+| `leave` | Fade out | `(cards) => gsap.to(cards, { x: 80, autoAlpha: 0 })`, or `false` |
+| `scope` | This component | An element, or a `viewChild()` signal |
+
+With `scale: true`, the default fades scale too.
+
+- **Return your animation** from `leave`: the card is removed when it ends.
+- **In e2e tests:** a removed card stays in the DOM until then, so selectors can still match it. It has
+  the `inert` attribute.
+- **Using `animate.leave`?** Pick one or the other for an element, not both.
+- **Hundreds of cards?** Add `simple: true` if nothing is rotated or scaled. Measuring 200 cards went
+  from about 90 ms to 15 ms.
 
 ### `injectScrollTrigger`
 

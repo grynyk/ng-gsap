@@ -1,6 +1,6 @@
 {
   "name": "ng-gsap",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Signals-first GSAP for Angular: auto-tracked dependencies, automatic cleanup, SSR-safe.",
   "keywords": [
     "angular",

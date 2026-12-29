@@ -15,12 +15,12 @@ const CLEANUP = `injectGSAP(() => {
 });`;
 
 const PLUGIN_LOCAL = `import { gsap } from 'gsap';
-import { Flip } from 'gsap/Flip';
+import { SplitText } from 'gsap/SplitText';
 
-gsap.registerPlugin(Flip);
+gsap.registerPlugin(SplitText);
 
 @Component({ /* ... */ })
-export class Gallery {}`;
+export class Headline {}`;
 
 const EFFECTS = `// app.config.ts
 provideGsap({

@@ -102,7 +102,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       {
         path: '/flip-grid',
         label: 'Flip grid',
-        summary: 'Shuffle a grid and animate the difference',
+        summary: 'Shuffle, add and remove tiles, and watch them glide',
       },
       {
         path: '/svg-draw',

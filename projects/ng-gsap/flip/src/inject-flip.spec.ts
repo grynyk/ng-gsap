@@ -804,9 +804,13 @@ describe('injectFlip', () => {
       expect(box('#a').width).toBe(200);
     });
 
-    for (const scale of [false, true]) {
-      it(`does not jump when interrupted, with scale: ${scale}`, async () => {
-        options = { scale };
+    for (const [name, setting] of Object.entries({
+      'by default': {},
+      'with scale: true': { scale: true },
+      'with simple: true': { simple: true },
+    })) {
+      it(`does not jump when interrupted, ${name}`, async () => {
+        options = setting;
         const fixture = await render(List);
         const { items, wide } = fixture.componentInstance;
         items.set(['new', 'c', 'b', 'a']);
@@ -815,7 +819,7 @@ describe('injectFlip', () => {
         advanceGsap(300);
         const ids = ['#a', '#b', '#c', '#new'];
         const before = ids.map(box);
-        expect(before[3].width).toBeCloseTo(scale ? 172 : 200, 0);
+        expect(before[3].width).toBeCloseTo('scale' in setting ? 172 : 200, 0);
 
         items.set(['a', 'new', 'b', 'c']);
         await fixture.whenStable();

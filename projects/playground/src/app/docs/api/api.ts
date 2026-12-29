@@ -38,6 +38,20 @@ protected progress = gsapScrub(this.timeline);
 
 // <input type="range" min="0" max="1" step="0.001" [(ngModel)]="progress" />`;
 
+const FLIP = `import { injectFlip } from 'ng-gsap/flip';
+
+protected cards = signal(['One', 'Two', 'Three']);
+
+constructor() {
+  injectFlip('.card', () => this.cards(), { duration: 0.5 });
+}`;
+
+const FLIP_CUSTOM = `injectFlip('.card', () => [this.cards(), this.large()], {
+  enter: (cards) => gsap.from(cards, { autoAlpha: 0, y: 20 }),
+  leave: (cards) => gsap.to(cards, { autoAlpha: 0, x: 80 }),
+  scope: this.grid,
+});`;
+
 const SCROLL_TRIGGER = `import { injectScrollTrigger } from 'ng-gsap/scroll-trigger';
 
 protected scroll = injectScrollTrigger({
@@ -75,6 +89,8 @@ export class Api {
   protected readonly provideGsap = PROVIDE_GSAP;
   protected readonly animationSignals = ANIMATION_SIGNALS;
   protected readonly gsapScrub = GSAP_SCRUB;
+  protected readonly flip = FLIP;
+  protected readonly flipCustom = FLIP_CUSTOM;
   protected readonly scrollTrigger = SCROLL_TRIGGER;
   protected readonly router = ROUTER;
   protected readonly testing = TESTING;

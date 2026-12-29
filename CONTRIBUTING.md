@@ -23,6 +23,7 @@ changes** or the site won't see them. `yarn watch` does that in watch mode.
 ```
 projects/ng-gsap/          the publishable library
   src/                     ng-gsap                 — injectGSAP, provideGsap, animationSignals, gsapScrub
+  flip/                    ng-gsap/flip            — injectFlip
   router/                  ng-gsap/router          — provideGsapRouteTransitions
   scroll-trigger/          ng-gsap/scroll-trigger  — injectScrollTrigger
   testing/                 ng-gsap/testing         — provideGsapTesting, advanceGsap
@@ -108,6 +109,14 @@ These were all measured, not reasoned about. Please don't "simplify" them back.
   defaults, global timeline — so specs sharing a process was a real hazard.
 - **`gsapScrub` breaks its feedback loop with an epsilon comparison, not a flag.** `effect()` flushes
   asynchronously, so a synchronously-reset flag is already `false` by the time the effect body runs.
+- **A `gsap.context()` created inside another one is reverted with it.** `injectFlip` starts its exits
+  inside `context.ignore()`, or the next change would cut them short.
+- **gsap delays the first write of a `from()` until its next tick.** Right after `gsap.from()`, the
+  element still looks the way it did. Seeking any animation makes gsap catch up.
+- **gsap can move an element past Angular's comment nodes.** To measure one without a size, it takes the
+  element out of the page and puts it back before the next *element*. Don't rely on `previousSibling`.
+- **Angular removes a component's styles with its last instance**, even while `injectFlip` is still
+  fading that instance out. It puts them back until the exit ends.
 - **The routed view is the outlet's next sibling.** `ng-gsap/router` depends on this; it was verified
   in a browser, not assumed. If a future Angular changes it, that's what breaks.
 

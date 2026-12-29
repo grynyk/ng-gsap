@@ -9,6 +9,11 @@
   margin: 1.25rem 0;
 }
 
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

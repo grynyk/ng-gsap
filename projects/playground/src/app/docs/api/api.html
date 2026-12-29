@@ -1,4 +1,4 @@
-<app-doc-page title="API reference" lede="Eight functions. You'll mostly use the first one.">
+<app-doc-page title="API reference" lede="Nine functions. You'll mostly use the first one.">
   <table>
     <thead>
       <tr>
@@ -27,6 +27,11 @@
         <td><code>gsapScrub</code></td>
         <td><code>ng-gsap</code></td>
         <td>Hook a slider up to a timeline</td>
+      </tr>
+      <tr>
+        <td><code>injectFlip</code></td>
+        <td><code>ng-gsap/flip</code></td>
+        <td>Glide lists and grids to their new layout</td>
       </tr>
       <tr>
         <td><code>injectScrollTrigger</code></td>
@@ -117,6 +122,76 @@
     </li>
     <li>
       <strong>On destroy</strong> it kills the timeline. <code>killOnDestroy</code> works here too.
+    </li>
+  </ul>
+
+  <h2>injectFlip</h2>
+  <app-code-preview [code]="flip" />
+  <p>
+    Change <code>cards</code>, and every <code>.card</code> glides to its new place. New ones fade
+    in, removed ones fade out. <a routerLink="/flip-grid">Try it live</a>.
+  </p>
+  <ul>
+    <li>
+      <strong>The second argument</strong> reads the signals that change the layout. More than one?
+      Return an array.
+    </li>
+    <li>
+      <strong>On the first render</strong> nothing animates. Use <code>injectGSAP</code> for an
+      entrance.
+    </li>
+    <li><strong>Changed again halfway?</strong> Everything carries on from where it is.</li>
+    <li>
+      <strong>You can pass</strong> any <code>Flip.from()</code> option, like <code>ease</code>,
+      <code>stagger</code> or <code>scale</code>. The plugin is registered for you.
+    </li>
+  </ul>
+  <app-code-preview [code]="flipCustom" />
+  <table>
+    <thead>
+      <tr>
+        <th>Option</th>
+        <th>Default</th>
+        <th>Change it to</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>enter</code></td>
+        <td>Fade in</td>
+        <td>Your own animation, or <code>false</code> for none</td>
+      </tr>
+      <tr>
+        <td><code>leave</code></td>
+        <td>Fade out</td>
+        <td>
+          Your own animation, or <code>false</code> for none. Return it: the card is removed when it
+          ends
+        </td>
+      </tr>
+      <tr>
+        <td><code>scope</code></td>
+        <td>This component</td>
+        <td>An element, or a <code>viewChild()</code> signal</td>
+      </tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>
+      <strong>With <code>scale: true</code></strong
+      >, the default fades scale too.
+    </li>
+    <li>
+      <strong>In e2e tests</strong>, a removed card stays in the DOM until its animation ends, so
+      selectors can still match it. It has the <code>inert</code> attribute.
+    </li>
+    <li>
+      <strong>Using <code>animate.leave</code>?</strong> Pick one or the other for an element, not
+      both.
+    </li>
+    <li>
+      <strong>Hundreds of cards?</strong> Add <code>simple: true</code> if nothing is rotated or
+      scaled. Measuring 200 cards went from about 90 ms to 15 ms.
     </li>
   </ul>
 

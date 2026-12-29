@@ -145,9 +145,9 @@ function isLeaving({ element, marker }: Pick<ExitItem, 'element' | 'marker'>): b
 }
 
 /**
- * gsap saves the first write of a new tween for its next tick. When Angular renders in
- * an animation frame that tick can be a frame away, and a new element would show for
- * that long before it starts to fade in. Seeking anything makes gsap catch up.
+ * gsap saves the first write of a new tween for its next tick, so a new element isn't
+ * hidden yet when `enter` returns. Seeking anything makes gsap catch up, which leaves
+ * no chance of a frame being painted in between.
  */
 function renderNow(): void {
   gsap.timeline({ paused: true }).totalTime(0);
@@ -193,8 +193,8 @@ export function injectFlip(
   const { duration, ease } = flipVars;
   const fade: gsap.TweenVars = {
     opacity: 0,
-    // Otherwise Flip animates the real width and height, and interrupting an element
-    // that is still scaling in would push its neighbours around.
+    // Without it Flip animates the real width and height, so an element interrupted
+    // while it is still scaling in would pop to its full size.
     ...(flipVars.scale && { scale: 0.8 }),
     // gsap takes an explicit `undefined` at its word, instead of using its default.
     ...(duration !== undefined && { duration }),
