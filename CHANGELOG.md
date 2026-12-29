@@ -7,7 +7,7 @@ From 1.0.0 the public API is stable: no breaking change to any documented export
 release. That covers every entry point — `ng-gsap`, `ng-gsap/router`, `ng-gsap/scroll-trigger` and
 `ng-gsap/testing` — and the exported tokens and types.
 
-## [1.1.0] — Unreleased
+## [1.1.0] — 2026-12-29
 
 ### Added
 
