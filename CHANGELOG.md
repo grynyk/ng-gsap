@@ -7,10 +7,12 @@ From 1.0.0 the public API is stable: no breaking change to any documented export
 release. That covers every entry point — `ng-gsap`, `ng-gsap/router`, `ng-gsap/scroll-trigger` and
 `ng-gsap/testing` — and the exported tokens and types.
 
+## [1.1.1] — 2027-01-01
+
 ### Fixed
 
-- gsap 3.15.1: turning reduced motion off while the app is open could freeze every animation that
-  started after it, for minutes. This affects `respectReducedMotion: true` in earlier versions too.
+- gsap 3.15.1: with `respectReducedMotion: true`, turning reduced motion off while the app is open could
+  freeze every animation that started after it, for minutes.
 
 ## [1.1.0] — 2026-12-29
 
