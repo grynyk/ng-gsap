@@ -23,6 +23,11 @@ release. That covers every entry point — `ng-gsap`, `ng-gsap/flip`, `ng-gsap/r
 
 - gsap 3.15.1: turning reduced motion off while the app is open could freeze every animation that
   started after it, for minutes. This affects `respectReducedMotion: true` in earlier versions too.
+- gsap 3.15.1: `advanceGsap` could stop short of the end of an animation slowed down with `timeScale()`.
+- `advanceGsap` past the end of the last animation made the next one start too far along: after
+  `advanceGsap(2000)` on a 1s tween, a new 1s tween was already finished 500ms in, not halfway.
+- `advanceGsap` was wrong for a tween with a negative delay created before any time had passed: with
+  `delay: -0.5`, `advanceGsap(100)` put a 1s tween at 0.1, not 0.6.
 
 ## [1.1.0] — 2026-12-29
 
