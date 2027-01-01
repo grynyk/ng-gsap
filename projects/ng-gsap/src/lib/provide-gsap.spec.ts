@@ -243,6 +243,29 @@ describe('provideGsap', () => {
       timeline.revert();
     });
 
+    it('keeps later animations playing when the setting is turned off while nothing runs', async () => {
+      start(true);
+      await settle(100);
+
+      media.set(false);
+      const tween = gsap.to({}, { duration: 10 });
+      await settle(100);
+      expect(tween.time()).toBeGreaterThan(0);
+      tween.kill();
+    });
+
+    it('starts a loop from the beginning once motion is allowed', async () => {
+      start(true);
+      const loop = gsap.to(el, { opacity: 0.2, duration: 1, repeat: -1 });
+      await settle(100); // about 10 seconds for gsap
+
+      media.set(false);
+      expect(loop.totalTime()).toBe(0);
+      await settle(40);
+      expect(loop.totalTime()).toBeLessThan(1);
+      loop.revert();
+    });
+
     it('does not bring back a timeline that was killed in the meantime', async () => {
       start(true);
       const timeline = gsap

@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { setSpeed } from './set-speed';
 
 type Animation = gsap.core.Animation;
 
@@ -77,7 +78,7 @@ export function holdEndlessLoops(): () => void {
       const finished = top !== gsap.globalTimeline && top.progress() === 1;
 
       if (loop.timeScale() === 0) {
-        loop.timeScale(speed);
+        setSpeed(loop, speed);
       }
       if (finished) {
         // Adding a child again is how gsap notices that a finished timeline has

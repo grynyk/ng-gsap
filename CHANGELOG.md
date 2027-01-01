@@ -19,6 +19,11 @@ release. That covers every entry point — `ng-gsap`, `ng-gsap/flip`, `ng-gsap/r
 
 - The Flip grid example uses `injectFlip`, and can add and remove tiles.
 
+### Fixed
+
+- gsap 3.15.1: turning reduced motion off while the app is open could freeze every animation that
+  started after it, for minutes. This affects `respectReducedMotion: true` in earlier versions too.
+
 ## [1.1.0] — 2026-12-29
 
 ### Added

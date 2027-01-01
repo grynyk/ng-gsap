@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { gsap } from 'gsap';
 import { holdEndlessLoops } from './internal/hold-endless-loops';
+import { setSpeed } from './internal/set-speed';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -67,7 +68,7 @@ function watchReducedMotion(): void {
     // loops go first, and ask for the duration, which older versions don't refresh.
     releaseLoops?.();
     gsap.globalTimeline.totalDuration();
-    gsap.globalTimeline.timeScale(reduced ? REDUCED_MOTION_TIME_SCALE : 1);
+    setSpeed(gsap.globalTimeline, reduced ? REDUCED_MOTION_TIME_SCALE : 1);
     releaseLoops = reduced ? holdEndlessLoops() : undefined;
   };
   const sync = () => apply(query.matches);
