@@ -91,6 +91,9 @@ These were all measured, not reasoned about. Please don't "simplify" them back.
   (measured drift 0.053 over 50ms). `provideGsapTesting` pauses the global timeline, which holds.
 - **`advanceGsap` accumulates whole milliseconds** and divides once, from a zero clock origin.
   Doing `time(time() + delta)` in seconds drifts (`0.49999999999999994`).
+- **Change a speed with `setSpeed`, not `timeScale()` alone.** Since gsap 3.15.1 an animation that hasn't
+  started, or has nothing left to play, doesn't keep its place. On the global timeline that froze every
+  new animation (105s, after one second of reduced motion).
 - **Never let an error escape into an RxJS `next` handler.** It surfaces as an unhandled error, which
   fails the test run even when every test passes. Report caller errors through Angular's
   `ErrorHandler` instead, as `ng-gsap/router` does.
